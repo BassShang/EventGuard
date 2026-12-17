@@ -27,11 +27,7 @@
     'unload',
   ]);
 
-  const BOOT_LIFECYCLE_ALLOW = new Set([
-    'DOMContentLoaded',
-    'readystatechange',
-    'load',
-  ]);
+  const BOOT_LIFECYCLE_ALLOW = new Set(['DOMContentLoaded', 'readystatechange', 'load']);
 
   const frameToken = `eg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -55,9 +51,8 @@
   const listenerStore = new WeakMap(); // target -> Map<type, Array<Entry>>
   const onPropStore = new WeakMap(); // target -> Map<propName, { raw, entry }>
   const wrappedTargets = new Set(); // WeakRef<EventTarget> for clean unwrapping on bypass
-  const wrappedTargetSeen = new WeakSet();
+  let wrappedTargetSeen = new WeakSet();
   const recordMap = new Map(); // id -> { entry, targetRef }
-  const bootedRecords = [];
   const savedDescriptors = [];
   const activeCaptureBlockers = new Map(); // eventType -> fn
   const stats = { blocked: 0, allowed: 0, pending: 0 };
@@ -165,10 +160,7 @@
 
     const override = state.urlPolicy?.perEventOverrides?.[eventType];
     const baseAction =
-      override ??
-      state.settings?.eventRules?.[eventType] ??
-      state.settings?.defaultAction ??
-      'ask';
+      override ?? state.settings?.eventRules?.[eventType] ?? state.settings?.defaultAction ?? 'ask';
 
     if (
       eventType === 'blur' &&
@@ -352,7 +344,12 @@
       const idx = entries.indexOf(entry);
       if (idx >= 0) entries.splice(idx, 1);
     }
-    recordMap.delete(entry.id);
+    if (!recordMap.delete(entry.id)) return;
+    if (entry.decision === 'ask') {
+      cancelAsk(entry);
+      emitStats();
+    }
+    if (entry.method === 'onprop') return;
     try {
       nativeRemove.call(target, entry.eventType, entry.wrapped, entry.capture);
     } catch {
@@ -370,7 +367,59 @@
     return out;
   }
 
-  function registerWrapped(target, type, listener, options, method) {
+  function cancelAsk(entry) {
+    stats.pending = Math.max(0, stats.pending - 1);
+    nativePostMessage(
+      {
+        __eg: 'MAIN',
+        type: 'ASK_CANCELLED',
+        nonce: state.nonce,
+        recordId: entry.id,
+      },
+      '*'
+    );
+  }
+
+  function bindListener(target, entry) {
+    if (entry.method === 'onprop') {
+      // Use the browser's event handler slot so it interprets the return
+      // value (including onclick=false) and preserves handler ordering.
+      entry.descriptor.set.call(target, entry.wrapped);
+      return;
+    }
+    const opts = entry.once ? cloneOptionsWithoutOnce(entry.rawOptions) : entry.rawOptions;
+    nativeAdd.call(target, entry.eventType, entry.wrapped, opts);
+  }
+
+  function recordDecision(target, entry, next, previous) {
+    if (previous === next) return;
+    if (previous === 'ask') cancelAsk(entry);
+    if (previous === 'block') stats.blocked--;
+    if (previous === 'allow') stats.allowed--;
+    entry.decision = next;
+    if (entry.deferred && next !== 'block') {
+      bindListener(target, entry);
+      entry.deferred = false;
+    }
+    if (next === 'ask') {
+      stats.pending++;
+      emitAsk(entry, target);
+    } else if (next === 'block') {
+      stats.blocked++;
+      pushBlockedLog({
+        recordId: entry.id,
+        kind: 'registered',
+        eventType: entry.eventType,
+        method: entry.method,
+        targetLabel: getTargetLabel(target),
+        callsite: entry.callsite,
+      });
+    } else if (next === 'allow') {
+      stats.allowed++;
+    }
+  }
+
+  function registerWrapped(target, type, listener, options, method, descriptor = null) {
     if (!listener || (typeof listener !== 'function' && typeof listener.handleEvent !== 'function')) {
       return nativeAdd.call(target, type, listener, options);
     }
@@ -417,13 +466,16 @@
       capture,
       once,
       rawOptions: options,
+      descriptor,
+      // Avoid binding a blocked unload listener under Chrome's unload policy.
+      deferred: type === 'unload' && decision === 'block' && method !== 'onprop',
       decision, // 'allow' | 'block' | 'ask' | 'booting'
       explicitDecision: null,
       callsite: captureCallsite(),
       wrapped: null,
     };
 
-    entry.wrapped = function eventGuardProxy(event) {
+    entry.wrapped = function eventGuardProxy(event, ...extra) {
       // Never expose internal EventGuard bridge messages or nonce to page scripts
       if (
         event?.type === 'message' &&
@@ -434,15 +486,12 @@
         return undefined;
       }
 
-      if (state.mode === 'bypass' || state.mode === 'off') {
-        if (entry.once) detachEntry(target, entry);
-        return invokeRawListener(entry.listener, this, event);
-      }
-
       const effective = entry.explicitDecision ?? entry.decision;
-      if (effective === 'allow') {
+      if (state.mode === 'bypass' || state.mode === 'off' || effective === 'allow') {
         if (entry.once) detachEntry(target, entry);
-        return invokeRawListener(entry.listener, this, event);
+        return entry.method === 'onprop'
+          ? entry.listener.call(this, event, ...extra)
+          : invokeRawListener(entry.listener, this, event);
       }
 
       if (effective === 'block') {
@@ -470,35 +519,14 @@
       signal.addEventListener('abort', () => detachEntry(target, entry), { once: true });
     }
 
-    if (decision === 'booting') {
-      bootedRecords.push(id);
-    } else if (decision === 'block') {
-      stats.blocked++;
-      pushBlockedLog({
-        recordId: entry.id,
-        kind: 'registered',
-        eventType: entry.eventType,
-        method: entry.method,
-        targetLabel: getTargetLabel(target),
-        callsite: entry.callsite,
-      });
+    if (!entry.deferred) bindListener(target, entry);
+    // Even an early allow/block decision is provisional. Account for every
+    // surviving registration once the actual settings are known.
+    if (state.mode !== 'booting') {
+      recordDecision(target, entry, decision, null);
       emitStats();
-    } else if (decision === 'allow') {
-      stats.allowed++;
-      emitStats();
-    } else if (decision === 'ask') {
-      stats.pending++;
-      emitStats();
-      emitAsk(entry, target);
     }
-
-    // Avoid Chrome Permissions-Policy violation ("unload is not allowed in this document")
-    if (type === 'unload' && decision === 'block') {
-      return undefined;
-    }
-
-    const nativeOpts = once ? cloneOptionsWithoutOnce(options) : options;
-    return nativeAdd.call(target, type, entry.wrapped, nativeOpts);
+    return entry;
   }
 
   function removeWrapped(target, type, listener, options) {
@@ -506,30 +534,28 @@
     const typeMap = listenerStore.get(target);
     const entries = typeMap?.get(type);
     if (entries) {
-      const idx = entries.findIndex((e) => e.listener === listener && e.capture === capture);
-      if (idx >= 0) {
-        const [removed] = entries.splice(idx, 1);
-        recordMap.delete(removed.id);
-        return nativeRemove.call(target, type, removed.wrapped, options);
-      }
+      const found = entries.find(
+        (e) => e.method === 'addEventListener' && e.listener === listener && e.capture === capture
+      );
+      if (found) return detachEntry(target, found);
     }
     return nativeRemove.call(target, type, listener, options);
   }
 
   // Patch EventTarget.prototype
-  EventTarget.prototype.addEventListener = function patchedAddEventListener(type, listener, options) {
+  function patchedAddEventListener(type, listener, options) {
     if (state.restored || !isDomTarget(this)) {
       return nativeAdd.call(this, type, listener, options);
     }
-    return registerWrapped(this, String(type), listener, options, 'addEventListener');
-  };
+    registerWrapped(this, String(type), listener, options, 'addEventListener');
+  }
 
-  EventTarget.prototype.removeEventListener = function patchedRemoveEventListener(type, listener, options) {
+  function patchedRemoveEventListener(type, listener, options) {
     if (state.restored || !isDomTarget(this)) {
       return nativeRemove.call(this, type, listener, options);
     }
     return removeWrapped(this, String(type), listener, options);
-  };
+  }
 
   // Patch on* property descriptors across DOM prototypes
   function patchOnPropsOnObject(obj) {
@@ -549,7 +575,7 @@
       } catch {
         continue;
       }
-      if (!desc || !desc.configurable || (!desc.get && !desc.set)) continue;
+      if (!desc || !desc.configurable || !desc.get || !desc.set) continue;
 
       const eventType = prop.slice(2);
       savedDescriptors.push({ obj, prop, desc });
@@ -562,8 +588,9 @@
             if (state.restored || !isDomTarget(this)) {
               return desc.get ? desc.get.call(this) : null;
             }
-            const map = onPropStore.get(this);
-            return map && map.has(prop) ? map.get(prop).raw : null;
+            const current = desc.get.call(this);
+            const prev = onPropStore.get(this)?.get(prop);
+            return prev && current === prev.entry.wrapped ? prev.raw : current;
           },
           set(fn) {
             if (state.restored || !isDomTarget(this)) {
@@ -576,25 +603,15 @@
               onPropStore.set(this, map);
             }
             const prev = map.get(prop);
-            if (prev?.entry) {
-              nativeRemove.call(this, eventType, prev.entry.wrapped, false);
-              recordMap.delete(prev.entry.id);
-              const typeMap = listenerStore.get(this);
-              const list = typeMap?.get(eventType);
-              if (list) {
-                const idx = list.indexOf(prev.entry);
-                if (idx >= 0) list.splice(idx, 1);
-              }
+            if (prev) {
+              detachEntry(this, prev.entry);
+              map.delete(prop);
             }
-
             if (typeof fn === 'function') {
-              registerWrapped(this, eventType, fn, false, 'onprop');
-              const typeMap = listenerStore.get(this);
-              const list = typeMap?.get(eventType);
-              const latest = list ? list[list.length - 1] : null;
-              map.set(prop, { raw: fn, entry: latest });
+              const entry = registerWrapped(this, eventType, fn, false, 'onprop', desc);
+              map.set(prop, { raw: fn, entry });
             } else {
-              map.set(prop, { raw: null, entry: null });
+              desc.set.call(this, fn);
             }
           },
         });
@@ -604,12 +621,19 @@
     }
   }
 
-  patchOnPropsOnObject(typeof Window !== 'undefined' ? Window.prototype : null);
-  patchOnPropsOnObject(window);
-  patchOnPropsOnObject(typeof Document !== 'undefined' ? Document.prototype : null);
-  patchOnPropsOnObject(typeof HTMLElement !== 'undefined' ? HTMLElement.prototype : null);
-  patchOnPropsOnObject(typeof Element !== 'undefined' ? Element.prototype : null);
-  patchOnPropsOnObject(typeof SVGElement !== 'undefined' ? SVGElement.prototype : null);
+  function installHooks() {
+    state.restored = false;
+    EventTarget.prototype.addEventListener = patchedAddEventListener;
+    EventTarget.prototype.removeEventListener = patchedRemoveEventListener;
+    patchOnPropsOnObject(typeof Window !== 'undefined' ? Window.prototype : null);
+    patchOnPropsOnObject(window);
+    patchOnPropsOnObject(typeof Document !== 'undefined' ? Document.prototype : null);
+    patchOnPropsOnObject(typeof HTMLElement !== 'undefined' ? HTMLElement.prototype : null);
+    patchOnPropsOnObject(typeof Element !== 'undefined' ? Element.prototype : null);
+    patchOnPropsOnObject(typeof SVGElement !== 'undefined' ? SVGElement.prototype : null);
+  }
+
+  installHooks();
 
   function syncCaptureBlockers() {
     for (const [ev, fn] of activeCaptureBlockers.entries()) {
@@ -640,8 +664,7 @@
             event.stopImmediatePropagation();
           }
           try {
-            const inlineAttr =
-              t && typeof t.getAttribute === 'function' ? t.getAttribute(`on${ev}`) : null;
+            const inlineAttr = t && typeof t.getAttribute === 'function' ? t.getAttribute(`on${ev}`) : null;
             if (inlineAttr) {
               pushBlockedLog({
                 recordId: null,
@@ -754,8 +777,8 @@
         for (const [ev, entries] of typeMap.entries()) {
           for (const entry of entries) {
             try {
-              nativeRemove.call(target, ev, entry.wrapped, entry.capture);
               if (entry.method === 'addEventListener') {
+                nativeRemove.call(target, ev, entry.wrapped, entry.capture);
                 nativeAdd.call(target, ev, entry.listener, entry.rawOptions);
               }
             } catch {
@@ -768,9 +791,11 @@
 
       const propMap = onPropStore.get(target);
       if (propMap) {
-        for (const [prop, rec] of propMap.entries()) {
+        for (const rec of propMap.values()) {
           try {
-            if (rec?.raw) target[prop] = rec.raw;
+            if (rec.entry.descriptor.get.call(target) === rec.entry.wrapped) {
+              rec.entry.descriptor.set.call(target, rec.raw);
+            }
           } catch {
             // ignore
           }
@@ -779,65 +804,32 @@
       }
     }
     wrappedTargets.clear();
+    wrappedTargetSeen = new WeakSet();
     recordMap.clear();
+    pendingBootLogs.length = 0;
+    blockedLogs.length = 0;
+    blockedLogMap.clear();
+    stats.blocked = stats.allowed = stats.pending = 0;
   }
 
   function reconcileAfterConfig(isInitial) {
     if (state.mode === 'bypass' || state.mode === 'off') {
       restoreNative();
-      bootedRecords.length = 0;
       return;
     }
-
+    if (state.restored) installHooks();
     syncCaptureBlockers();
     applyVisibilitySpoof();
 
-    if (isInitial) {
-      for (const pub of pendingBootLogs) {
-        emitBlockedLogEntry(pub);
-      }
-      pendingBootLogs.length = 0;
-
-      for (const id of bootedRecords) {
-        const ref = recordMap.get(id);
-        if (!ref) continue;
-        const { entry, targetRef } = ref;
-        const target = targetRef.deref();
-        if (!target) continue;
-        const action = resolveAction(entry.eventType, entry.targetKind);
-        entry.decision = action;
-        if (action === 'block') {
-          stats.blocked++;
-          pushBlockedLog({
-            recordId: entry.id,
-            kind: 'registered',
-            eventType: entry.eventType,
-            method: entry.method,
-            targetLabel: getTargetLabel(target),
-            callsite: entry.callsite,
-          });
-        } else if (action === 'allow') stats.allowed++;
-        else if (action === 'ask') {
-          stats.pending++;
-          emitAsk(entry, target);
-        }
-      }
-      bootedRecords.length = 0;
-    } else {
-      // Re-evaluate non-explicit records when rules update live
-      for (const [, ref] of recordMap.entries()) {
-        const { entry } = ref;
-        if (entry.explicitDecision !== null) continue;
-        const nextAction = resolveAction(entry.eventType, entry.targetKind);
-        if (entry.decision === 'ask' && nextAction !== 'ask') {
-          stats.pending = Math.max(0, stats.pending - 1);
-          if (nextAction === 'block') stats.blocked++;
-          else if (nextAction === 'allow') stats.allowed++;
-        }
-        entry.decision = nextAction;
-      }
+    for (const pub of pendingBootLogs) emitBlockedLogEntry(pub);
+    pendingBootLogs.length = 0;
+    for (const { entry, targetRef } of recordMap.values()) {
+      if (entry.explicitDecision !== null) continue;
+      const target = targetRef.deref();
+      if (!target) continue;
+      const action = resolveAction(entry.eventType, entry.targetKind);
+      recordDecision(target, entry, action, isInitial ? null : entry.decision);
     }
-
     emitStats();
   }
 
@@ -856,7 +848,7 @@
     }
 
     if (msg.type === 'INIT_CONFIG') {
-      if (msg.frameToken !== frameToken) return;
+      if (state.nonce || msg.frameToken !== frameToken) return;
       state.nonce = msg.nonce;
       state.mode = msg.mode || 'intercept';
       state.settings = msg.settings || null;
@@ -882,24 +874,11 @@
         const ref = recordMap.get(id);
         if (!ref) continue;
         const { entry } = ref;
-        if (entry.decision === 'ask' && entry.explicitDecision === null) {
-          stats.pending = Math.max(0, stats.pending - 1);
-        }
+        if (entry.decision !== 'ask' || entry.explicitDecision !== null) continue;
+        const target = ref.targetRef.deref();
+        if (!target) continue;
         entry.explicitDecision = decision;
-        entry.decision = decision;
-        if (decision === 'allow') stats.allowed++;
-        else {
-          stats.blocked++;
-          const target = ref.targetRef?.deref();
-          pushBlockedLog({
-            recordId: entry.id,
-            kind: 'registered',
-            eventType: entry.eventType,
-            method: entry.method,
-            targetLabel: target ? getTargetLabel(target) : '<element>',
-            callsite: entry.callsite,
-          });
-        }
+        recordDecision(target, entry, decision, entry.decision);
       }
       emitStats();
       return;

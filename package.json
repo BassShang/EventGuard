@@ -3,8 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs tests/known-issues.mjs",
     "test:known": "node --test tests/known-issues.mjs",
+    "test:browser": "node tests/browser.cjs",
     "build": "node scripts/prepare.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
   }
 }

@@ -14,9 +14,9 @@
   const queueState = isTopFrame ? globalThis.__EventGuardQueue.createQueueState() : null;
 
   let currentMode = 'booting';
-  let currentSettings = null;
-  let currentUrlPolicy = null;
-  let topNormalizedUrl = isTopFrame ? normalizeSelfUrl(window.location.href) : null;
+  let initSent = false;
+  let pendingConfig = null;
+  let needsReload = false;
   let myFrameId = isTopFrame ? 0 : null;
   let activeHighlightCard = null;
   let activeHighlightFrameId = 0;
@@ -47,23 +47,38 @@
   }
 
   function tryDeliverInitConfig() {
-    if (!readyFrameToken || !configReadyPayload) return;
-    window.postMessage(
-      {
-        __eg: 'BRIDGE',
-        type: 'INIT_CONFIG',
-        frameToken: readyFrameToken,
-        nonce,
-        mode: configReadyPayload.mode,
-        settings: configReadyPayload.settings,
-        urlPolicy: configReadyPayload.urlPolicy,
-      },
-      '*'
-    );
-    if (configReadyPayload.mode === 'bypass' || configReadyPayload.mode === 'off') {
-      highlighter.hide();
+    if (initSent || !readyFrameToken || !configReadyPayload) return;
+    const { mode, settings, urlPolicy } = pendingConfig ?? configReadyPayload;
+    pendingConfig = configReadyPayload = null;
+    initSent = true;
+    currentMode = mode;
+    postToMain({ type: 'INIT_CONFIG', frameToken: readyFrameToken, mode, settings, urlPolicy });
+  }
+
+  function applyConfig(message) {
+    const { mode, settings, urlPolicy } = message;
+    if (!initSent) {
+      pendingConfig = message;
+      return;
+    }
+    // Restoring native listeners is irreversible for existing registrations.
+    // New ones are wrapped again immediately. Never silently reload form data.
+    if (mode === 'intercept' && currentMode !== 'intercept') needsReload = true;
+    currentMode = mode;
+    if (mode !== 'intercept') {
+      needsReload = false;
+      liveStats = { blocked: 0, allowed: 0, pending: 0 };
+      queueState?.resolveAll('allow');
+      blockedLogs.length = 0;
+      pendingInspects.clear();
+      highlightCard(null);
       alertUI?.destroy();
     }
+    postToMain({ type: 'UPDATE_CONFIG', mode, settings, urlPolicy });
+  }
+
+  function cancelRequest(frameId, recordId) {
+    if (queueState.cancelRecord(frameId, recordId)) alertUI.updateQueue(queueState.getCards());
   }
 
   function recordBlockedLog(entry) {
@@ -132,6 +147,7 @@
   }
 
   function highlightCard(card, scrollIntoView = false) {
+    pendingInspects.clear();
     const prevFrameId = activeHighlightFrameId;
     activeHighlightCard = card;
     const nextFrameId = card ? (card.frameId ?? 0) : 0;
@@ -203,23 +219,25 @@
 
   const alertUI = isTopFrame
     ? globalThis.__EventGuardUI.createAlertUI({
-        onDecision(card, decision, scope) {
-          const result = queueState.resolveCard(card.cardId, decision, scope);
-          dispatchResolvedRecords(result.resolvedRecords, decision);
-
+        async onDecision(card, decision, scope) {
           if (scope === 'url' || scope === 'global') {
-            const currentUrl = normalizeSelfUrl(window.location.href);
-            chrome.runtime
-              .sendMessage({
+            try {
+              const response = await chrome.runtime.sendMessage({
                 type: 'SET_EVENT_RULE',
                 scope,
-                url: currentUrl,
+                url: normalizeSelfUrl(window.location.href),
                 eventType: card.eventType,
                 action: decision,
-              })
-              .catch(() => {});
+              });
+              if (!response?.ok) throw new Error(response?.error || '未收到保存确认');
+              // CONFIG_UPDATED reconciles the registrations in every affected frame.
+            } catch (error) {
+              alertUI.showError('规则保存失败，请重试或选「仅本次」。' + error.message);
+            }
+            return;
           }
-
+          const result = queueState.resolveCard(card.cardId, decision, scope);
+          dispatchResolvedRecords(result.resolvedRecords, decision);
           alertUI.updateQueue(queueState.getCards());
         },
         onBatchDecision(decision) {
@@ -268,7 +286,19 @@
         return;
       }
 
-      if (msg.nonce !== nonce) return;
+      if (msg.nonce !== nonce || currentMode !== 'intercept') return;
+
+      if (msg.type === 'ASK_CANCELLED') {
+        if (isTopFrame) cancelRequest(0, msg.recordId);
+        else
+          chrome.runtime
+            .sendMessage({
+              type: 'RELAY_TO_TOP_FRAME',
+              payload: { type: 'SUBFRAME_CANCEL', recordId: msg.recordId },
+            })
+            .catch(() => {});
+        return;
+      }
 
       if (msg.type === 'ASK_REGISTERED') {
         const record = {
@@ -297,6 +327,7 @@
           chrome.runtime
             .sendMessage({
               type: 'UPDATE_TAB_STATS',
+              needsReload,
               blocked: liveStats.blocked,
               allowed: liveStats.allowed,
               pending: queueState.getCards().length,
@@ -342,6 +373,7 @@
 
       if (msg.type === 'HIGHLIGHT_DATA') {
         const meta = pendingInspects.get(msg.requestId);
+        if (!meta) return;
         pendingInspects.delete(msg.requestId);
         highlighter.show({
           rect: msg.rect,
@@ -364,6 +396,7 @@
       sendResponse({
         ok: true,
         mode: currentMode,
+        needsReload,
         stats: {
           blocked: liveStats.blocked,
           allowed: liveStats.allowed,
@@ -409,66 +442,18 @@
     }
 
     if (message.type === 'CONFIG_UPDATED') {
-      if (isTopFrame) {
-        topNormalizedUrl = normalizeSelfUrl(window.location.href) || topNormalizedUrl;
-      }
-      currentSettings = message.settings || currentSettings;
-      if (!message.masterEnabled) {
-        currentMode = 'off';
-        highlightCard(null);
-        alertUI?.destroy();
-        postToMain({ type: 'UPDATE_CONFIG', mode: 'off', settings: currentSettings, urlPolicy: null });
-      } else {
-        if (topNormalizedUrl && message.urlPolicies && topNormalizedUrl in message.urlPolicies) {
-          currentUrlPolicy = message.urlPolicies[topNormalizedUrl];
-        }
-        postToMain({
-          type: 'UPDATE_CONFIG',
-          mode: currentMode,
-          settings: currentSettings,
-          urlPolicy: currentUrlPolicy,
-        });
-        if (isTopFrame && queueState) {
-          const resolveCardAction = (card) => {
-            const ov = currentUrlPolicy?.perEventOverrides?.[card.eventType];
-            const base =
-              ov ?? currentSettings?.eventRules?.[card.eventType] ?? currentSettings?.defaultAction ?? 'ask';
-            if (
-              card.eventType === 'blur' &&
-              !ov &&
-              currentSettings?.blurScope !== 'all' &&
-              card.targetKind !== 'window' &&
-              card.targetKind !== 'document'
-            ) {
-              return 'allow';
-            }
-            return base;
-          };
-          const remaining = queueState.pruneByPredicate((c) => resolveCardAction(c) === 'ask');
-          alertUI.updateQueue(remaining);
-        }
-      }
+      if (isTopFrame && message.normalizedUrl !== normalizeSelfUrl(window.location.href)) return false;
+      applyConfig(message);
+      if (isTopFrame) sendResponse({ ok: true, needsReload });
       return false;
     }
 
-    if (message.type === 'TAB_POLICY_UPDATED') {
-      currentMode = message.mode;
-      currentSettings = message.settings || currentSettings;
-      currentUrlPolicy = message.urlPolicy || null;
-      if (currentMode === 'bypass' || currentMode === 'off') {
-        highlighter.hide();
-        alertUI?.destroy();
-      }
-      postToMain({
-        type: 'UPDATE_CONFIG',
-        mode: currentMode,
-        settings: currentSettings,
-        urlPolicy: currentUrlPolicy,
-      });
+    if (message.type === 'SUBFRAME_CANCEL' && isTopFrame) {
+      cancelRequest(message.fromFrameId, message.recordId);
       return false;
     }
 
-    if (message.type === 'SUBFRAME_ASK' && isTopFrame) {
+    if (message.type === 'SUBFRAME_ASK' && isTopFrame && currentMode !== 'off' && currentMode !== 'bypass') {
       const rec = {
         ...message.record,
         frameId: message.fromFrameId ?? message.record.frameId ?? 1,
@@ -493,6 +478,7 @@
     }
 
     if (message.type === 'SUBFRAME_HIDE_HIGHLIGHT' && !isTopFrame) {
+      pendingInspects.clear();
       highlighter.hide();
       return false;
     }
@@ -510,61 +496,33 @@
     return false;
   });
 
-  // Fast-path config hydration: top frame reads storage.local directly (~1-3ms)
   async function bootstrapConfig() {
-    if (isTopFrame) {
-      try {
-        const local = await chrome.storage.local.get(['masterEnabled', 'settings', 'urlPolicies']);
-        if (!local.masterEnabled) {
-          currentMode = 'off';
-          configReadyPayload = { mode: 'off', settings: local.settings || null, urlPolicy: null };
-          tryDeliverInitConfig();
-          return;
-        }
-        const norm = normalizeSelfUrl(window.location.href);
-        topNormalizedUrl = norm;
-        const persisted = norm ? local.urlPolicies?.[norm] : null;
-        if (persisted && local.settings) {
-          currentMode = persisted.mode;
-          currentSettings = local.settings;
-          currentUrlPolicy = persisted;
-          configReadyPayload = {
-            mode: currentMode,
-            settings: currentSettings,
-            urlPolicy: currentUrlPolicy,
-          };
-          tryDeliverInitConfig();
-          return;
-        }
-      } catch {
-        // Fall through to service worker query
-      }
-    }
-
     try {
-      const res = await chrome.runtime.sendMessage({
-        type: 'GET_TAB_POLICY',
-        url: window.location.href,
-      });
-      if (res && res.ok) {
-        myFrameId = res.frameId ?? (isTopFrame ? 0 : 1);
-        topNormalizedUrl = res.topNormalizedUrl || topNormalizedUrl;
-        currentMode = res.mode;
-        currentSettings = res.settings;
-        currentUrlPolicy = res.urlPolicy;
-        configReadyPayload = {
-          mode: currentMode,
-          settings: currentSettings,
-          urlPolicy: currentUrlPolicy,
-        };
-        tryDeliverInitConfig();
+      if (isTopFrame) {
+        const local = await chrome.storage.local.get(['masterEnabled', 'settings', 'urlPolicies']);
+        const policy = local.urlPolicies?.[normalizeSelfUrl(window.location.href)];
+        if (!local.masterEnabled || (policy && local.settings)) {
+          configReadyPayload = {
+            mode: local.masterEnabled ? policy.mode : 'off',
+            settings: local.settings,
+            urlPolicy: policy || null,
+          };
+        }
       }
     } catch {
-      // Security-first fallback if SW unavailable
-      currentMode = 'intercept';
-      configReadyPayload = { mode: 'intercept', settings: null, urlPolicy: null };
-      tryDeliverInitConfig();
+      // Fall through to the background controller.
     }
+    if (!configReadyPayload) {
+      try {
+        const res = await chrome.runtime.sendMessage({ type: 'GET_TAB_POLICY', url: window.location.href });
+        if (!res?.ok) throw new Error('Policy unavailable');
+        myFrameId = res.frameId;
+        configReadyPayload = res;
+      } catch {
+        configReadyPayload = { mode: 'intercept', settings: null, urlPolicy: null };
+      }
+    }
+    tryDeliverInitConfig();
   }
 
   // Proactively ping hook-main.js in case its initial READY fired before our listener attached

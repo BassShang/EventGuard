@@ -22,6 +22,8 @@ let activeTab = null;
 let currentNormalizedUrl = null;
 let currentState = null;
 let liveMode = 'unhooked';
+let needsReload = false;
+const saveError = document.getElementById('save-error');
 let logExpanded = false;
 let cachedLogs = [];
 let expandedLogId = null;
@@ -63,9 +65,17 @@ function renderStatus() {
   }
 
   const savedPolicy = currentState.urlPolicies?.[currentNormalizedUrl];
-  const effectiveMode = liveMode === 'intercept' || liveMode === 'bypass' ? liveMode : savedPolicy?.mode || 'unhooked';
+  const effectiveMode =
+    liveMode === 'intercept' || liveMode === 'bypass' ? liveMode : savedPolicy?.mode || 'unhooked';
 
-  if (effectiveMode === 'intercept' && liveMode === 'intercept') {
+  if (needsReload || (savedPolicy?.mode === 'intercept' && liveMode !== 'intercept')) {
+    statusBadge.textContent = '待刷新';
+    statusBadge.className = 'badge';
+    urlActionBtn.textContent = '刷新页面，接管原有监听';
+    urlActionBtn.className = 'action-btn to-intercept';
+    urlActionBtn.dataset.targetMode = 'reload';
+    urlActionBtn.dataset.needsReload = 'true';
+  } else if (effectiveMode === 'intercept' && liveMode === 'intercept') {
     statusBadge.textContent = '拦截中';
     statusBadge.className = 'badge badge-intercept';
     urlActionBtn.textContent = '对此 URL 切换为放行（即时生效）';
@@ -95,11 +105,13 @@ async function refresh() {
     chrome.tabs.query({ active: true, currentWindow: true }),
   ]);
 
+  if (!state?.ok) throw new Error(state?.error || '无法读取设置');
   currentState = state;
   activeTab = tabs[0] || null;
   renderMaster(Boolean(state?.masterEnabled));
 
   liveMode = 'unhooked';
+  needsReload = false;
   statBlocked.textContent = '0';
   statAllowed.textContent = '0';
   statPending.textContent = '0';
@@ -109,6 +121,7 @@ async function refresh() {
       const live = await chrome.tabs.sendMessage(activeTab.id, { type: 'GET_LIVE_STATS' });
       if (live?.ok) {
         liveMode = live.mode || 'unhooked';
+        needsReload = Boolean(live.needsReload);
         statBlocked.textContent = String(live.stats?.blocked ?? 0);
         statAllowed.textContent = String(live.stats?.allowed ?? 0);
         statPending.textContent = String(live.stats?.pending ?? 0);
@@ -257,35 +270,54 @@ logLimitEl.addEventListener('change', () => {
   if (logExpanded) fetchAndRenderLogs();
 });
 
-masterToggle.addEventListener('change', async () => {
-  const enabled = masterToggle.checked;
-  await chrome.runtime.sendMessage({ type: 'SET_MASTER_ENABLED', enabled });
-  await refresh();
+function reportError(error) {
+  saveError.textContent = error.message;
+  saveError.hidden = false;
+}
+
+async function applyChange(message, reload = false) {
+  masterToggle.disabled = urlActionBtn.disabled = true;
+  saveError.hidden = true;
+  try {
+    if (message) {
+      const res = await chrome.runtime.sendMessage(message);
+      if (!res?.ok) throw new Error(res?.error || '未收到保存确认');
+    }
+    if (reload) {
+      await chrome.tabs.reload(activeTab.id);
+      window.close();
+      return;
+    }
+    await refresh();
+  } catch (error) {
+    renderMaster(Boolean(currentState?.masterEnabled));
+    reportError(new Error('操作失败：' + error.message));
+  } finally {
+    masterToggle.disabled = urlActionBtn.disabled = false;
+  }
+}
+
+masterToggle.addEventListener('change', () => {
+  applyChange({ type: 'SET_MASTER_ENABLED', enabled: masterToggle.checked });
 });
 
-urlActionBtn.addEventListener('click', async () => {
+urlActionBtn.addEventListener('click', () => {
   if (!activeTab?.id || !currentNormalizedUrl) return;
-  const targetMode = urlActionBtn.dataset.targetMode;
-  const needsReload = urlActionBtn.dataset.needsReload === 'true';
-
-  await chrome.runtime.sendMessage({
-    type: 'SET_URL_POLICY',
-    url: currentNormalizedUrl,
-    mode: targetMode,
-    tabId: activeTab.id,
-  });
-
-  if (needsReload) {
-    await chrome.tabs.reload(activeTab.id);
-    window.close();
-    return;
-  }
-
-  await refresh();
+  const mode = urlActionBtn.dataset.targetMode;
+  const message =
+    mode === 'reload'
+      ? null
+      : {
+          type: 'SET_URL_POLICY',
+          url: currentNormalizedUrl,
+          mode,
+          tabId: activeTab.id,
+        };
+  applyChange(message, urlActionBtn.dataset.needsReload === 'true');
 });
 
 openOptionsBtn.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-refresh();
+refresh().catch(reportError);

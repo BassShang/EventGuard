@@ -18,7 +18,7 @@
       // 1. Check if this eventType is already aggregated into a group card
       const groupCard = cards.find((c) => c.isGroup && c.eventType === item.eventType);
       if (groupCard) {
-        groupCard.records.push({ id: item.id, frameId, targetKey: item.targetKey, targetLabel: item.targetLabel });
+        groupCard.records.push({ ...item, frameId });
         groupCard.count = groupCard.records.length;
         groupCard.targetKeys.add(tKey);
         groupCard.targetCount = groupCard.targetKeys.size;
@@ -30,7 +30,7 @@
         (c) => !c.isGroup && c.eventType === item.eventType && c.compositeTargetKey === tKey
       );
       if (exactCard) {
-        exactCard.records.push({ id: item.id, frameId, targetKey: item.targetKey, targetLabel: item.targetLabel });
+        exactCard.records.push({ ...item, frameId });
         exactCard.count = exactCard.records.length;
         return { cards: getCards(), activeIndex };
       }
@@ -53,7 +53,7 @@
         count: 1,
         targetCount: 1,
         targetKeys: new Set([tKey]),
-        records: [{ id: item.id, frameId, targetKey: item.targetKey, targetLabel: item.targetLabel }],
+        records: [{ ...item, frameId }],
       };
       cards.push(newCard);
 
@@ -165,10 +165,27 @@
       return { resolvedRecords, remainingCount: 0, decision };
     }
 
-    function pruneByPredicate(shouldKeepCard) {
-      cards = cards.filter((c) => shouldKeepCard(c));
-      activeIndex = Math.min(activeIndex, Math.max(0, cards.length - 1));
-      return getCards();
+    // IDs are local to a frame. Retain the other members of a merged card.
+    function cancelRecord(frameId, id) {
+      const card = cards.find((c) => c.records.some((r) => r.frameId === frameId && r.id === id));
+      if (!card) return false;
+      card.records = card.records.filter((r) => r.frameId !== frameId || r.id !== id);
+      if (!card.records.length) {
+        cards = cards.filter((c) => c !== card);
+        activeIndex = Math.min(activeIndex, Math.max(0, cards.length - 1));
+      } else {
+        const first = card.records[0];
+        card.count = card.records.length;
+        card.targetKeys = new Set(card.records.map(targetCompositeKey));
+        card.targetCount = card.targetKeys.size;
+        card.frameId = first.frameId;
+        card.frameOrigin = first.frameOrigin || '';
+        card.targetKey = first.targetKey;
+        card.callsite = first.callsite || '';
+        card.method = first.method || 'addEventListener';
+        card.targetKind = first.targetKind || 'element';
+      }
+      return true;
     }
 
     return {
@@ -176,7 +193,7 @@
       getCards,
       resolveCard,
       resolveAll,
-      pruneByPredicate,
+      cancelRecord,
     };
   }
 

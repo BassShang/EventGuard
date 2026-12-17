@@ -1,20 +1,20 @@
-import { normalizeUrl, isGuardableUrl, isFileUrl } from '../shared/url-utils.js';
+import { normalizeUrl, isFileUrl } from '../shared/url-utils.js';
 import { createStorageClient } from '../shared/storage.js';
-import {
-  SESSION_ALLOW_BASE_ID,
-  buildDynamicRules,
-  buildSessionAllowRule,
-} from './dnr-rules.js';
+import { SESSION_ALLOW_BASE_ID, buildDynamicRules, buildSessionAllowRule } from './dnr-rules.js';
 
 const MAIN_SCRIPT_ID = 'event-guard-main';
 const ISOLATED_SCRIPT_ID = 'event-guard-isolated';
 
 export function createController(chromeApi = globalThis.chrome) {
-  const storage = createStorageClient(chromeApi.storage);
+  const storage = createStorageClient(chromeApi.storage, {
+    applyPolicies: syncDnrDynamicRules,
+    applySession: syncSessionRule,
+  });
+  const dnr = chromeApi.declarativeNetRequest;
   let syncChain = Promise.resolve();
 
   function runSerialized(fn) {
-    const next = syncChain.then(fn, fn);
+    const next = syncChain.then(() => fn());
     syncChain = next.catch(() => {});
     return next;
   }
@@ -27,74 +27,62 @@ export function createController(chromeApi = globalThis.chrome) {
     }
   }
 
-  function syncDnrDynamicRules(masterEnabled, urlPolicies) {
-    return runSerialized(async () => {
-      const existing = await chromeApi.declarativeNetRequest.getDynamicRules();
-      const removeRuleIds = existing.map((r) => r.id);
-      const gatePageUrl = chromeApi.runtime.getURL('src/gate/gate.html');
-      const addRules = buildDynamicRules({ masterEnabled, gatePageUrl, urlPolicies });
-
-      await chromeApi.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds,
-        addRules,
-      });
-    });
+  async function syncDnrDynamicRules(masterEnabled, urlPolicies) {
+    const existing = await dnr.getDynamicRules();
+    const gatePageUrl = chromeApi.runtime.getURL('src/gate/gate.html');
+    const addRules = buildDynamicRules({ masterEnabled, gatePageUrl, urlPolicies });
+    await dnr.updateDynamicRules({ removeRuleIds: existing.map((r) => r.id), addRules });
+    return () => dnr.updateDynamicRules({ removeRuleIds: addRules.map((r) => r.id), addRules: existing });
   }
 
-  function clearAllSessionRules() {
-    return runSerialized(async () => {
-      const existing = await chromeApi.declarativeNetRequest.getSessionRules();
-      if (existing.length > 0) {
-        await chromeApi.declarativeNetRequest.updateSessionRules({
-          removeRuleIds: existing.map((r) => r.id),
-        });
-      }
-    });
+  async function syncSessionRule(tabId, entry) {
+    const ruleId = SESSION_ALLOW_BASE_ID + tabId;
+    const existing = (await dnr.getSessionRules()).filter((r) => r.id === ruleId);
+    const addRules =
+      entry && !isFileUrl(entry.normalizedUrl)
+        ? [buildSessionAllowRule({ ruleId, tabId, normalizedUrl: entry.normalizedUrl })]
+        : [];
+    if (!existing.length && !addRules.length) return;
+    await dnr.updateSessionRules({ removeRuleIds: [ruleId], addRules });
+    return () => dnr.updateSessionRules({ removeRuleIds: [ruleId], addRules: existing });
   }
 
-  function syncContentScripts(masterEnabled) {
-    return runSerialized(async () => {
-      const existing = await chromeApi.scripting.getRegisteredContentScripts();
-      const existingIds = existing
-        .map((s) => s.id)
-        .filter((id) => id === MAIN_SCRIPT_ID || id === ISOLATED_SCRIPT_ID);
+  async function syncContentScripts(masterEnabled) {
+    const existing = await chromeApi.scripting.getRegisteredContentScripts();
+    const existingIds = existing
+      .map((s) => s.id)
+      .filter((id) => id === MAIN_SCRIPT_ID || id === ISOLATED_SCRIPT_ID);
 
-      if (!masterEnabled) {
-        if (existingIds.length > 0) {
-          await chromeApi.scripting.unregisterContentScripts({ ids: existingIds });
-        }
-        return;
-      }
-
+    if (!masterEnabled) {
       if (existingIds.length > 0) {
         await chromeApi.scripting.unregisterContentScripts({ ids: existingIds });
       }
+      return;
+    }
 
-      await chromeApi.scripting.registerContentScripts([
-        {
-          id: MAIN_SCRIPT_ID,
-          matches: ['http://*/*', 'https://*/*', 'file:///*'],
-          js: ['src/content/hook-main.js'],
-          runAt: 'document_start',
-          world: 'MAIN',
-          allFrames: true,
-          matchOriginAsFallback: true,
-        },
-        {
-          id: ISOLATED_SCRIPT_ID,
-          matches: ['http://*/*', 'https://*/*', 'file:///*'],
-          js: [
-            'src/content/queue-logic.js',
-            'src/content/overlay-ui.js',
-            'src/content/frame-bridge.js',
-          ],
-          runAt: 'document_start',
-          world: 'ISOLATED',
-          allFrames: true,
-          matchOriginAsFallback: true,
-        },
-      ]);
-    });
+    // Keep existing document_start registrations live across browser startup.
+    const scripts = [
+      {
+        id: MAIN_SCRIPT_ID,
+        matches: ['http://*/*', 'https://*/*', 'file:///*'],
+        js: ['src/content/hook-main.js'],
+        runAt: 'document_start',
+        world: 'MAIN',
+        allFrames: true,
+        matchOriginAsFallback: true,
+      },
+      {
+        id: ISOLATED_SCRIPT_ID,
+        matches: ['http://*/*', 'https://*/*', 'file:///*'],
+        js: ['src/content/queue-logic.js', 'src/content/overlay-ui.js', 'src/content/frame-bridge.js'],
+        runAt: 'document_start',
+        world: 'ISOLATED',
+        allFrames: true,
+        matchOriginAsFallback: true,
+      },
+    ];
+    const missing = scripts.filter((script) => !existingIds.includes(script.id));
+    if (missing.length) await chromeApi.scripting.registerContentScripts(missing);
   }
 
   async function syncGlobalBadge(masterEnabled) {
@@ -107,25 +95,74 @@ export function createController(chromeApi = globalThis.chrome) {
     }
   }
 
-  async function broadcastToAllTabs(payload) {
+  async function notifyTabs(state, onlyUrl = null) {
     if (!chromeApi.tabs?.query) return;
     const tabs = await chromeApi.tabs.query({});
+    const sessions = await storage.getAllTabSessions();
     await Promise.all(
-      tabs
-        .filter((t) => typeof t.id === 'number' && isGuardableUrl(t.url))
-        .map((t) => chromeApi.tabs.sendMessage(t.id, payload).catch(() => {}))
+      tabs.map(async (tab) => {
+        const url = normalizeUrl(tab.url);
+        if (!url || typeof tab.id !== 'number' || (onlyUrl && url !== onlyUrl)) return;
+        const session = sessions[tab.id];
+        const policy =
+          state.urlPolicies[url] ??
+          (session?.normalizedUrl === url ? { mode: session.mode, perEventOverrides: {} } : null);
+        const mode = state.masterEnabled ? (policy?.mode ?? 'intercept') : 'off';
+        const live = await chromeApi.tabs
+          .sendMessage(tab.id, {
+            type: 'CONFIG_UPDATED',
+            normalizedUrl: url,
+            mode,
+            settings: state.settings,
+            urlPolicy: policy,
+          })
+          .catch(() => null); // Older or restricted documents may have no content script.
+        if (chromeApi.action && (mode !== 'intercept' || !live?.ok || live.needsReload)) {
+          const text = mode === 'intercept' ? '↻' : '';
+          await chromeApi.action.setBadgeText({ tabId: tab.id, text }).catch(() => {});
+        }
+      })
     );
   }
 
-  async function syncAll() {
+  async function syncAll(nextEnabled) {
     await ensureDefaultSettingsPersisted();
-    const { masterEnabled, urlPolicies } = await storage.getLocalState();
-    await syncDnrDynamicRules(masterEnabled, urlPolicies);
-    if (!masterEnabled) {
-      await clearAllSessionRules();
+    const previous = await storage.getLocalState();
+    const enabled = nextEnabled ?? previous.masterEnabled;
+    const undoRules = await syncDnrDynamicRules(enabled, previous.urlPolicies);
+    const undo = [undoRules];
+    try {
+      undo.push(() => syncContentScripts(previous.masterEnabled));
+      await syncContentScripts(enabled);
+      if (!enabled) {
+        const existing = await dnr.getSessionRules();
+        if (existing.length) {
+          await dnr.updateSessionRules({ removeRuleIds: existing.map((r) => r.id) });
+          undo.push(() => dnr.updateSessionRules({ addRules: existing }));
+        }
+        const sessions = await storage.getAllTabSessions();
+        if (Object.keys(sessions).length) {
+          const area = chromeApi.storage.session ?? chromeApi.storage.local;
+          await area.set({ tabSessions: {} });
+          undo.push(() => area.set({ tabSessions: sessions }));
+        }
+      }
+      if (enabled !== previous.masterEnabled) await storage.setMasterEnabled(enabled);
+    } catch (error) {
+      const failures = [];
+      for (const restore of undo.reverse()) {
+        try {
+          await restore();
+        } catch (err) {
+          failures.push(err.message);
+        }
+      }
+      if (failures.length)
+        throw new Error(`无法恢复原配置，请重新加载扩展：${failures.join('，')}`, { cause: error });
+      throw error;
     }
-    await syncContentScripts(masterEnabled);
-    await syncGlobalBadge(masterEnabled);
+    await syncGlobalBadge(enabled).catch(console.warn);
+    return { ...previous, masterEnabled: enabled };
   }
 
   async function handleBeforeNavigate(details) {
@@ -150,12 +187,7 @@ export function createController(chromeApi = globalThis.chrome) {
 
   async function handleTabRemoved(tabId) {
     if (typeof tabId !== 'number') return;
-    const session = await storage.getTabSession(tabId);
-    const ruleId = session?.ruleId ?? SESSION_ALLOW_BASE_ID + tabId;
     await storage.deleteTabSession(tabId);
-    await chromeApi.declarativeNetRequest.updateSessionRules({
-      removeRuleIds: [ruleId],
-    });
   }
 
   async function handleMessage(message, sender = {}) {
@@ -171,15 +203,8 @@ export function createController(chromeApi = globalThis.chrome) {
 
       case 'SET_MASTER_ENABLED': {
         const enabled = Boolean(message.enabled);
-        await storage.setMasterEnabled(enabled);
-        await syncAll();
-        const state = await storage.getLocalState();
-        await broadcastToAllTabs({
-          type: 'CONFIG_UPDATED',
-          masterEnabled: enabled,
-          settings: state.settings,
-          urlPolicies: state.urlPolicies,
-        });
+        const state = await syncAll(enabled);
+        await notifyTabs(state);
         return { ok: true, masterEnabled: enabled };
       }
 
@@ -193,17 +218,11 @@ export function createController(chromeApi = globalThis.chrome) {
 
         if (remember) {
           await storage.setUrlPolicy(normalizedUrl, mode);
-          const { masterEnabled, urlPolicies } = await storage.getLocalState();
-          await syncDnrDynamicRules(masterEnabled, urlPolicies);
         } else if (typeof tabId === 'number') {
           const ruleId = SESSION_ALLOW_BASE_ID + tabId;
           await storage.setTabSession(tabId, { normalizedUrl, mode, ruleId });
-          if (!isFileUrl(normalizedUrl)) {
-            await chromeApi.declarativeNetRequest.updateSessionRules({
-              removeRuleIds: [ruleId],
-              addRules: [buildSessionAllowRule({ ruleId, tabId, normalizedUrl })],
-            });
-          }
+        } else {
+          return { ok: false, error: '无法确定当前标签页' };
         }
 
         return { ok: true, redirectUrl: targetUrl, normalizedUrl, mode };
@@ -213,7 +232,7 @@ export function createController(chromeApi = globalThis.chrome) {
         const { masterEnabled, settings, urlPolicies } = await storage.getLocalState();
         const tabId = sender.tab?.id;
         const frameId = sender.frameId ?? 0;
-        const topRawUrl = sender.tab?.url || message.url;
+        const topRawUrl = frameId === 0 ? message.url || sender.tab?.url : sender.tab?.url || message.url;
         const topNormalizedUrl = normalizeUrl(topRawUrl);
 
         if (!masterEnabled) {
@@ -228,7 +247,7 @@ export function createController(chromeApi = globalThis.chrome) {
           };
         }
 
-        const persisted = topNormalizedUrl ? urlPolicies[topNormalizedUrl] ?? null : null;
+        const persisted = topNormalizedUrl ? (urlPolicies[topNormalizedUrl] ?? null) : null;
         if (persisted) {
           return {
             ok: true,
@@ -269,34 +288,16 @@ export function createController(chromeApi = globalThis.chrome) {
       }
 
       case 'SET_URL_POLICY': {
-        const { url, mode, tabId } = message;
+        const { url, mode } = message;
+        if (!['intercept', 'bypass'].includes(mode)) return { ok: false, error: 'Invalid mode' };
         const { normalizedUrl, policy } = await storage.setUrlPolicy(url, mode);
-        const state = await storage.getLocalState();
-        await syncDnrDynamicRules(state.masterEnabled, state.urlPolicies);
-        const payload = {
-          type: 'TAB_POLICY_UPDATED',
-          mode,
-          normalizedUrl,
-          urlPolicy: policy,
-          settings: state.settings,
-        };
-        if (typeof tabId === 'number') {
-          await chromeApi.tabs.sendMessage(tabId, payload).catch(() => {});
-        } else if (chromeApi.tabs?.query) {
-          const tabs = await chromeApi.tabs.query({});
-          await Promise.all(
-            tabs
-              .filter((t) => typeof t.id === 'number' && normalizeUrl(t.url) === normalizedUrl)
-              .map((t) => chromeApi.tabs.sendMessage(t.id, payload).catch(() => {}))
-          );
-        }
+        await notifyTabs(await storage.getLocalState(), normalizedUrl);
         return { ok: true, normalizedUrl, policy };
       }
 
       case 'DELETE_URL_POLICY': {
         const deleted = await storage.deleteUrlPolicy(message.url);
-        const state = await storage.getLocalState();
-        await syncDnrDynamicRules(state.masterEnabled, state.urlPolicies);
+        if (deleted) await notifyTabs(await storage.getLocalState(), normalizeUrl(message.url));
         return { ok: true, deleted };
       }
 
@@ -313,25 +314,17 @@ export function createController(chromeApi = globalThis.chrome) {
           await storage.saveSettings(nextSettings);
         }
         const updated = await storage.getLocalState();
-        await syncDnrDynamicRules(updated.masterEnabled, updated.urlPolicies);
-        await broadcastToAllTabs({
-          type: 'CONFIG_UPDATED',
-          masterEnabled: updated.masterEnabled,
-          settings: updated.settings,
-          urlPolicies: updated.urlPolicies,
-        });
+        await notifyTabs(updated, scope === 'url' ? normalizeUrl(url) : null);
         return { ok: true, ...updated };
       }
 
       case 'UPDATE_SETTINGS': {
-        await storage.saveSettings(message.settings);
+        const settings = message.patch
+          ? { ...(await storage.getLocalState()).settings, ...message.patch }
+          : message.settings;
+        await storage.saveSettings(settings);
         const updated = await storage.getLocalState();
-        await broadcastToAllTabs({
-          type: 'CONFIG_UPDATED',
-          masterEnabled: updated.masterEnabled,
-          settings: updated.settings,
-          urlPolicies: updated.urlPolicies,
-        });
+        await notifyTabs(updated);
         return { ok: true, settings: updated.settings };
       }
 
@@ -340,7 +333,13 @@ export function createController(chromeApi = globalThis.chrome) {
         if (typeof tabId === 'number' && chromeApi.action) {
           const blocked = Number(message.blocked || 0);
           const pending = Number(message.pending || 0);
-          const text = pending > 0 ? `!${pending}` : blocked > 0 ? String(blocked) : 'ON';
+          const text = message.needsReload
+            ? '↻'
+            : pending > 0
+              ? `!${pending}`
+              : blocked > 0
+                ? String(blocked)
+                : 'ON';
           const color = pending > 0 ? '#f59e0b' : '#dc2626';
           await chromeApi.action.setBadgeText({ tabId, text }).catch(() => {});
           await chromeApi.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
@@ -384,10 +383,17 @@ export function createController(chromeApi = globalThis.chrome) {
   }
 
   return {
-    syncAll,
-    handleMessage,
-    handleTabRemoved,
-    handleBeforeNavigate,
+    // Serialize the whole read / browser update / write sequence, including
+    // startup and tab cleanup. Frame relays must not wait on a tab they serve.
+    syncAll: () => runSerialized(syncAll),
+    handleMessage(message, sender) {
+      if (['RELAY_TO_FRAME', 'RELAY_TO_TOP_FRAME', 'UPDATE_TAB_STATS'].includes(message?.type)) {
+        return handleMessage(message, sender);
+      }
+      return runSerialized(() => handleMessage(message, sender));
+    },
+    handleTabRemoved: (id) => runSerialized(() => handleTabRemoved(id)),
+    handleBeforeNavigate: (details) => runSerialized(() => handleBeforeNavigate(details)),
   };
 }
 
@@ -395,11 +401,11 @@ if (typeof globalThis.chrome !== 'undefined' && globalThis.chrome?.runtime?.id) 
   const controller = createController(globalThis.chrome);
 
   globalThis.chrome.runtime.onInstalled.addListener(() => {
-    controller.syncAll().catch(() => {});
+    controller.syncAll().catch(console.error);
   });
 
   globalThis.chrome.runtime.onStartup.addListener(() => {
-    controller.syncAll().catch(() => {});
+    controller.syncAll().catch(console.error);
   });
 
   globalThis.chrome.tabs.onRemoved.addListener((tabId) => {

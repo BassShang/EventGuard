@@ -163,6 +163,7 @@
     let shadow = null;
     let cards = [];
     let activeIdx = 0;
+    let saveError = '';
     let selectedScope = 'once';
     let collapsed = false;
     let logDrawerOpen = false;
@@ -741,6 +742,7 @@
             </div>
 
             <p class="eg-risk">${escapeHtml(info.risk)}</p>
+            ${saveError ? `<p role="alert" style="color:#fca5a5">${escapeHtml(saveError)}</p>` : ''}
 
             <div class="eg-meta">
               <div class="eg-meta-row">
@@ -836,7 +838,14 @@
       });
     }
 
+    function showError(message) {
+      if (!host || !cards.length) return;
+      saveError = message;
+      render();
+    }
+
     function updateQueue(nextCards) {
+      saveError = '';
       const hadCards = cards.length > 0;
       cards = nextCards;
       if (!hadCards && cards.length > 0) collapsed = false;
@@ -871,12 +880,20 @@
     }
 
     function destroy() {
+      cards = [];
+      activeIdx = 0;
+      collapsed = logDrawerOpen = false;
+      selectedScope = 'once';
+      expandedLogId = null;
+      blockedLogs = [];
+      snippetCache.clear();
+      stats = { blocked: 0, allowed: 0, pending: 0 };
       if (host && host.parentNode) host.parentNode.removeChild(host);
       host = null;
       shadow = null;
     }
 
-    return { updateQueue, updateStats, updateBlockedLogs, destroy };
+    return { updateQueue, updateStats, updateBlockedLogs, showError, destroy };
   }
 
   globalThis.__EventGuardUI = {

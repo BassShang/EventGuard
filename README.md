@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**[获取扩展包](docs/EventGuard-v1.0.0.zip)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.md)　·　[查看源码](extension/)**
+**[获取扩展包](docs/EventGuard-v1.0.1.zip)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.md)　·　[查看源码](extension/)**
 
 </div>
 
@@ -10,7 +10,7 @@
 
 切换标签时，你可能希望阅读页继续播放音频。复制文字时，你也许希望编辑器能保留格式。EventGuard 让你按网址和事件类型做决定。
 
-**当前为 v1.0.0 测试版。** 桌面 Chrome 扩展，使用 Manifest V3。建议先在独立的浏览器配置中试用。重新启用防护或调整规则后，请刷新已打开的网页。详见[已知问题](CHECKS.md#known)。
+**当前为 v1.0.1 测试版。** 桌面 Chrome 扩展，使用 Manifest V3。建议先在独立的浏览器配置中试用。切回拦截后，新监听会立即按规则处理。若工具栏显示「待刷新」，请先保存网页上的工作，再刷新以接管原有监听。详见[修复记录与使用限制](CHECKS.md#known)。
 
 ## 一次复制，三种选择
 
@@ -29,7 +29,7 @@
 <a id="install"></a>
 ## 安装
 
-1. 打开 [EventGuard-v1.0.0.zip](docs/EventGuard-v1.0.0.zip)，下载原始文件并解压。也可以直接使用本仓库的 [extension](extension/) 目录。
+1. 打开 [EventGuard-v1.0.1.zip](docs/EventGuard-v1.0.1.zip)，下载原始文件并解压。也可以直接使用本仓库的 [extension](extension/) 目录。
 2. 在 Chrome 地址栏输入 `chrome://extensions`，打开「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。安装后保留该目录。
 4. 点击工具栏里的黑猫图标，打开总开关，再访问要测试的页面。若影响网页功能，切换为放行并刷新。
@@ -46,7 +46,7 @@
 
 扩展和[项目主页](docs/index.html)均可直接从本地打开。主页的交互演示使用扩展的预设规则，不需要安装扩展。在 GitHub 浏览源码时，下载仓库后用浏览器打开 `docs/index.html` 即可体验。
 
-维护时使用 Node.js 22.12+ 和 `zip`，无需安装 npm 依赖。
+基础测试与打包使用 Node.js 22.12+ 和 `zip`，无需安装 npm 依赖。
 
 ```sh
 npm test
@@ -54,9 +54,15 @@ npm run test:known
 npm run build
 ```
 
-- `npm test` 运行基础测试。`npm run test:known` 单独复现[当前仍失败的场景](CHECKS.md#known)，目前预期退出码为 1。
+- `npm test` 运行完整的 Node 测试集。`npm run test:known` 单独运行[六项回归测试](CHECKS.md#known)。
 - `npm run build` 从源码更新 `docs/catalog.js` 和主页下载包。包内只有扩展清单、图标和源码。
 - `docs/` 可作为静态网站根目录，使用相对路径。网站演示与[真实扩展的本地测试页](tests/lab/index.html)相互独立。
+
+### 可选的浏览器回归测试
+
+运行 `npm ci` 安装测试依赖，将 `CHROME_PATH` 设为 Chrome for Testing 的可执行文件路径，再运行 `npm run test:browser`。也可以用 `npx playwright-core install chromium` 安装测试浏览器并省略 `CHROME_PATH`。
+
+测试只在本机临时端口提供示例页，使用单独的临时配置两次启动浏览器，验证进程重启后的策略恢复。默认等待扩展设置加载。使用 `EG_COLD_START=1 npm run test:browser` 可在重启后立即访问首个页面，输出是否需要手动刷新。测试会在出现「待刷新」时点击刷新按钮并重新验证。
 
 ## 目录
 

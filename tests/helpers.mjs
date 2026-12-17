@@ -17,17 +17,30 @@ function area(data = {}) {
   };
 }
 
+function ruleSet() {
+  const rules = new Map();
+  return {
+    get: async () => structuredClone([...rules.values()]),
+    update: async ({ removeRuleIds = [], addRules = [] }) => {
+      for (const id of removeRuleIds) rules.delete(id);
+      for (const rule of addRules) rules.set(rule.id, structuredClone(rule));
+    },
+  };
+}
+
 export function controller() {
+  const dynamic = ruleSet();
+  const session = ruleSet();
   const api = {
     storage: { local: area({ masterEnabled: true, settings: createDefaultSettings() }), session: area() },
     runtime: { getURL: (path) => 'chrome-extension://test/' + path },
     tabs: { query: async () => [] },
     scripting: { getRegisteredContentScripts: async () => [], registerContentScripts: async () => {} },
     declarativeNetRequest: {
-      getSessionRules: async () => [],
-      getDynamicRules: async () => [],
-      updateDynamicRules: async () => {},
-      updateSessionRules: async () => {},
+      getSessionRules: session.get,
+      getDynamicRules: dynamic.get,
+      updateDynamicRules: dynamic.update,
+      updateSessionRules: session.update,
     },
   };
   const worker = createController(api);
@@ -46,12 +59,27 @@ export function controller() {
 // The browser's navigation, renderer isolation and extension UI are outside this model.
 export function hook() {
   class Target extends EventTarget {}
+  // A native property slot interprets a false return, unlike addEventListener.
+  class HTMLElement extends Target {
+    #onclick = null;
+    #call = (event) => {
+      if (this.#onclick?.call(this, event) === false) event.preventDefault();
+    };
+    get onclick() {
+      return this.#onclick;
+    }
+    set onclick(fn) {
+      this.#onclick = fn;
+      if (fn) EventTarget.prototype.addEventListener.call(this, 'click', this.#call);
+      else EventTarget.prototype.removeEventListener.call(this, 'click', this.#call);
+    }
+  }
   const window = new Target();
   const document = new Target();
   const messages = [];
   window.postMessage = (message) => messages.push(message);
   const source = readFileSync(new URL('../extension/src/content/hook-main.js', import.meta.url), 'utf8');
-  runInNewContext(source, { window, document, EventTarget: Target, Node: Target });
+  runInNewContext(source, { window, document, EventTarget: Target, Node: Target, HTMLElement });
   const { frameToken } = messages[0];
   const send = (data) =>
     window.dispatchEvent(
@@ -68,7 +96,7 @@ export function hook() {
   return {
     window,
     document,
-    element: new Target(),
+    element: new HTMLElement(),
     messages,
     send,
     init: (rules) => configure('INIT_CONFIG', rules),

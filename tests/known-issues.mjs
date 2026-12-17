@@ -1,4 +1,4 @@
-// These are desired behaviors. Failures expose regressions in the unmodified 1.0.0 logic.
+// Regressions from the original 1.0.0 inspection. Keep these in the default suite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { controller, hook, A, B } from './helpers.mjs';
@@ -44,4 +44,18 @@ test('从放行模式切回拦截，报告拦截中时应能接管新注册的�
   update({}, 'intercept');
   element.addEventListener('copy', () => {});
   assert.equal(messages.filter((m) => m.type === 'ASK_REGISTERED').length, 1);
+});
+
+test('onclick 返回 false 仍取消默认操作，普通回调返回 false 不取消', () => {
+  const { element, init } = hook();
+  init();
+  const click = () => element.dispatchEvent(new Event('click', { cancelable: true }));
+  const prevent = () => false;
+  element.onclick = prevent;
+  assert.equal(element.onclick, prevent);
+  element.removeEventListener('click', prevent);
+  assert.equal(click(), false);
+  element.onclick = null;
+  element.addEventListener('click', prevent);
+  assert.equal(click(), true);
 });

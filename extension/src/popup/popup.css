@@ -452,3 +452,12 @@ h1 {
 .hidden {
   display: none !important;
 }
+
+#save-error {
+  margin: 0;
+  padding: 8px 12px;
+  color: #fecaca;
+  background: #491d27;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}

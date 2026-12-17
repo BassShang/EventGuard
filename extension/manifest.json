@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EventGuard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "拦截网页恶意事件监听：加载前精确 URL 门禁（支持 192.168 局域网）+ 三档事件规则 + 红框高亮浮窗审批。",
   "permissions": [
     "storage",

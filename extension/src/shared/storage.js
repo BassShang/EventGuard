@@ -8,9 +8,33 @@ export const STORAGE_KEYS = Object.freeze({
   TAB_SESSIONS: 'tabSessions',
 });
 
-export function createStorageClient(chromeStorageApi = globalThis.chrome?.storage) {
+export function createStorageClient(chromeStorageApi = globalThis.chrome?.storage, effects = {}) {
   const localArea = chromeStorageApi.local;
   const sessionArea = chromeStorageApi.session ?? chromeStorageApi.local;
+
+  // Apply browser rules first. Never expose an uncommitted policy to the
+  // content script's storage.local fast path. Restore rules if persistence fails.
+  async function commit(area, key, value, apply) {
+    const undo = await apply?.();
+    try {
+      await area.set({ [key]: value });
+    } catch (error) {
+      try {
+        await undo?.();
+      } catch (rollback) {
+        throw new Error(`保存失败且无法恢复浏览器规则，请重新加载扩展：${rollback.message}`, {
+          cause: error,
+        });
+      }
+      throw error;
+    }
+  }
+
+  function commitPolicies(masterEnabled, urlPolicies) {
+    return commit(localArea, STORAGE_KEYS.URL_POLICIES, urlPolicies, () =>
+      effects.applyPolicies?.(masterEnabled, urlPolicies)
+    );
+  }
 
   function hydrateSettings(stored) {
     const defaults = createDefaultSettings();
@@ -46,26 +70,24 @@ export function createStorageClient(chromeStorageApi = globalThis.chrome?.storag
   async function setUrlPolicy(rawUrl, mode, perEventOverrides = null) {
     const normalizedUrl = normalizeUrl(rawUrl);
     if (!normalizedUrl) throw new Error(`Invalid URL: ${rawUrl}`);
-    const { urlPolicies } = await getLocalState();
+    const { masterEnabled, urlPolicies } = await getLocalState();
     const existing = urlPolicies[normalizedUrl];
     const policy = {
       mode,
       createdAt: existing?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
       perEventOverrides:
-        perEventOverrides !== null
-          ? { ...perEventOverrides }
-          : { ...(existing?.perEventOverrides ?? {}) },
+        perEventOverrides !== null ? { ...perEventOverrides } : { ...(existing?.perEventOverrides ?? {}) },
     };
     urlPolicies[normalizedUrl] = policy;
-    await localArea.set({ [STORAGE_KEYS.URL_POLICIES]: urlPolicies });
+    await commitPolicies(masterEnabled, urlPolicies);
     return { normalizedUrl, policy };
   }
 
   async function setUrlEventOverride(rawUrl, eventType, action) {
     const normalizedUrl = normalizeUrl(rawUrl);
     if (!normalizedUrl) throw new Error(`Invalid URL: ${rawUrl}`);
-    const { urlPolicies } = await getLocalState();
+    const { masterEnabled, urlPolicies } = await getLocalState();
     const existing = urlPolicies[normalizedUrl] ?? {
       mode: 'intercept',
       createdAt: Date.now(),
@@ -83,16 +105,16 @@ export function createStorageClient(chromeStorageApi = globalThis.chrome?.storag
       perEventOverrides: nextOverrides,
     };
     urlPolicies[normalizedUrl] = policy;
-    await localArea.set({ [STORAGE_KEYS.URL_POLICIES]: urlPolicies });
+    await commitPolicies(masterEnabled, urlPolicies);
     return policy;
   }
 
   async function deleteUrlPolicy(rawUrl) {
     const normalizedUrl = normalizeUrl(rawUrl) ?? rawUrl;
-    const { urlPolicies } = await getLocalState();
+    const { masterEnabled, urlPolicies } = await getLocalState();
     if (!(normalizedUrl in urlPolicies)) return false;
     delete urlPolicies[normalizedUrl];
-    await localArea.set({ [STORAGE_KEYS.URL_POLICIES]: urlPolicies });
+    await commitPolicies(masterEnabled, urlPolicies);
     return true;
   }
 
@@ -109,13 +131,17 @@ export function createStorageClient(chromeStorageApi = globalThis.chrome?.storag
   async function setTabSession(tabId, entry) {
     const all = await getAllTabSessions();
     all[String(tabId)] = entry;
-    await sessionArea.set({ [STORAGE_KEYS.TAB_SESSIONS]: all });
+    await commit(sessionArea, STORAGE_KEYS.TAB_SESSIONS, all, () =>
+      effects.applySession?.(tabId, all[String(tabId)])
+    );
   }
 
   async function deleteTabSession(tabId) {
     const all = await getAllTabSessions();
     delete all[String(tabId)];
-    await sessionArea.set({ [STORAGE_KEYS.TAB_SESSIONS]: all });
+    await commit(sessionArea, STORAGE_KEYS.TAB_SESSIONS, all, () =>
+      effects.applySession?.(tabId, all[String(tabId)])
+    );
   }
 
   return {

@@ -28,30 +28,46 @@ let ruleFilter = 'all';
 let urlFilter = 'all';
 let toastTimer = null;
 
-function showToast(text = '已保存') {
+function showToast(text = '已保存', error = false) {
+  toastEl.classList.toggle('error', error);
+  toastEl.setAttribute('role', error ? 'alert' : 'status');
   toastEl.textContent = text;
   toastEl.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 1800);
+  if (!error) toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3500);
 }
 
 async function loadState() {
   const res = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
-  if (res?.ok) {
-    state = {
-      masterEnabled: res.masterEnabled,
-      settings: res.settings,
-      urlPolicies: res.urlPolicies || {},
-    };
-  }
+  if (!res?.ok) throw new Error(res?.error || '无法读取设置');
+  state = res;
   renderAll();
 }
 
-async function persistSettings(nextSettings, toastMsg = '规则已更新') {
-  state.settings = nextSettings;
-  await chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', settings: nextSettings });
-  renderRules();
-  showToast(toastMsg);
+async function save(message, text = '规则已更新') {
+  try {
+    const res = await chrome.runtime.sendMessage(message);
+    if (!res?.ok) throw new Error(res?.error || '未收到保存确认');
+  } catch (error) {
+    renderAll();
+    showToast('保存失败：' + error.message, true);
+    return false;
+  }
+  try {
+    await loadState();
+    showToast(text);
+  } catch (error) {
+    showToast('已保存，请刷新设置页：' + error.message, true);
+  }
+  return true;
+}
+
+function updateSetting(patch) {
+  return save({ type: 'UPDATE_SETTINGS', patch });
+}
+
+function updateRule(eventType, action, text) {
+  return save({ type: 'SET_EVENT_RULE', scope: 'global', eventType, action }, text);
 }
 
 function renderGlobalControls() {
@@ -125,13 +141,7 @@ function renderRules() {
       btn.type = 'button';
       btn.textContent = text;
       if (action === val) btn.className = `active-${val}`;
-      btn.addEventListener('click', () => {
-        const next = {
-          ...state.settings,
-          eventRules: { ...state.settings.eventRules, [ev]: val },
-        };
-        persistSettings(next);
-      });
+      btn.addEventListener('click', () => updateRule(ev, val));
       seg.appendChild(btn);
     }
 
@@ -201,15 +211,16 @@ function renderUrls() {
         clearBtn.title = '移除此事件覆写';
         clearBtn.textContent = '×';
         clearBtn.addEventListener('click', async () => {
-          await chrome.runtime.sendMessage({
-            type: 'SET_EVENT_RULE',
-            scope: 'url',
-            url,
-            eventType: ev,
-            action: null,
-          });
-          await loadState();
-          showToast('已移除单事件覆写');
+          await save(
+            {
+              type: 'SET_EVENT_RULE',
+              scope: 'url',
+              url,
+              eventType: ev,
+              action: null,
+            },
+            '已移除单事件覆写'
+          );
         });
         chip.appendChild(clearBtn);
         box.appendChild(chip);
@@ -223,7 +234,7 @@ function renderUrls() {
     const seg = document.createElement('div');
     seg.className = 'seg';
     for (const [modeVal, label] of [
-      ['intercept', '拦截中'],
+      ['intercept', '拦截'],
       ['bypass', '已放行'],
     ]) {
       const btn = document.createElement('button');
@@ -233,9 +244,10 @@ function renderUrls() {
         btn.className = modeVal === 'intercept' ? 'active-block' : 'active-allow';
       }
       btn.addEventListener('click', async () => {
-        await chrome.runtime.sendMessage({ type: 'SET_URL_POLICY', url, mode: modeVal });
-        await loadState();
-        showToast('URL 策略已更新');
+        await save(
+          { type: 'SET_URL_POLICY', url, mode: modeVal },
+          modeVal === 'intercept' ? '已保存，请刷新已打开的网页以接管原有监听' : '已保存放行策略'
+        );
       });
       seg.appendChild(btn);
     }
@@ -245,9 +257,7 @@ function renderUrls() {
     delBtn.className = 'del-btn';
     delBtn.textContent = '删除';
     delBtn.addEventListener('click', async () => {
-      await chrome.runtime.sendMessage({ type: 'DELETE_URL_POLICY', url });
-      await loadState();
-      showToast('已删除 URL 记录');
+      await save({ type: 'DELETE_URL_POLICY', url }, '已删除 URL 记录');
     });
 
     actions.append(seg, delBtn);
@@ -275,16 +285,16 @@ document.querySelectorAll('.tab').forEach((tabBtn) => {
 
 // Global setting controls
 blurScopeEl.addEventListener('change', () => {
-  persistSettings({ ...state.settings, blurScope: blurScopeEl.value });
+  updateSetting({ blurScope: blurScopeEl.value });
 });
 defaultActionEl.addEventListener('change', () => {
-  persistSettings({ ...state.settings, defaultAction: defaultActionEl.value });
+  updateSetting({ defaultAction: defaultActionEl.value });
 });
 spoofVisEl.addEventListener('change', () => {
-  persistSettings({ ...state.settings, spoofVisibility: spoofVisEl.checked });
+  updateSetting({ spoofVisibility: spoofVisEl.checked });
 });
 gateRememberEl.addEventListener('change', () => {
-  persistSettings({ ...state.settings, gateRememberDefault: gateRememberEl.checked });
+  updateSetting({ gateRememberDefault: gateRememberEl.checked });
 });
 
 // Filters & search
@@ -314,19 +324,11 @@ addEventForm.addEventListener('submit', async (e) => {
   const name = newEventNameEl.value.trim();
   if (!name) return;
   const action = newEventActionEl.value;
-  newEventNameEl.value = '';
-  await persistSettings(
-    {
-      ...state.settings,
-      eventRules: { ...state.settings.eventRules, [name]: action },
-    },
-    `已添加事件规则: ${name}`
-  );
+  if (await updateRule(name, action, `已添加事件规则: ${name}`)) newEventNameEl.value = '';
 });
 
-resetDefaultsBtn.addEventListener('click', async () => {
-  await persistSettings(createDefaultSettings(), '已恢复默认规则');
-  renderGlobalControls();
+resetDefaultsBtn.addEventListener('click', () => {
+  save({ type: 'UPDATE_SETTINGS', settings: createDefaultSettings() }, '已恢复默认规则');
 });
 
 // Add exact URL manually
@@ -337,14 +339,15 @@ addUrlForm.addEventListener('submit', async (e) => {
     showToast('请输入以 http://、https:// 或 file:// 开头的完整 URL');
     return;
   }
-  await chrome.runtime.sendMessage({
-    type: 'SET_URL_POLICY',
-    url: rawUrl,
-    mode: newUrlModeEl.value,
-  });
-  newUrlInputEl.value = '';
-  await loadState();
-  showToast('已添加精确 URL');
+  const saved = await save(
+    {
+      type: 'SET_URL_POLICY',
+      url: rawUrl,
+      mode: newUrlModeEl.value,
+    },
+    '已保存网址策略，请刷新已打开的网页'
+  );
+  if (saved) newUrlInputEl.value = '';
 });
 
-loadState();
+loadState().catch((error) => showToast(error.message, true));
