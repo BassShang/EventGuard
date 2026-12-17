@@ -1,6 +1,18 @@
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)　|　**[Homepage ↗](https://bassshang.github.io/EventGuard/)** · [Try the playground](https://bassshang.github.io/EventGuard/#demo) · [Watch the demos](https://bassshang.github.io/EventGuard/#watch)
 
-[![EventGuard — Decide what pages can listen for](preview.png)](#install)
+[![EventGuard — Decide what pages can listen for](preview.png)](https://bassshang.github.io/EventGuard/)
+
+<p align="center">
+  <a href="#install"><img src=".github/badges/beta.svg" alt="Beta v1.0.1" /></a>
+  <a href="extension/manifest.json"><img src=".github/badges/chrome.svg" alt="Chrome Manifest V3" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/rules.svg" alt="48 event presets" /></a>
+  <a href="README.zh-CN.md"><img src=".github/badges/language.svg" alt="Switch to Chinese" /></a>
+  <br />
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/block.svg" alt="6 blocked" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/ask.svg" alt="14 ask" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/allow.svg" alt="28 allowed" /></a>
+  <a href="CHECKS.md"><img src=".github/badges/test.svg" alt="Local test run: 32/32 passed" /></a>
+</p>
 
 # EventGuard
 
@@ -22,7 +34,7 @@ Control **JavaScript event listeners** in desktop Chrome, one URL at a time. Let
 | Ask | 14 | Copy, paste, context menu, key presses |
 | Allow | 28 | Clicks, typing into a field, scrolling, resizing |
 
-Field blur is allowed by default. Unlisted events default to Ask. [Browse all rules](extension/src/shared/event-catalog.js) or open `docs/index.html` locally to try the interactive simulation without installing anything. Switch to 中文 in the header.
+Field blur is allowed by default. Unlisted events default to Ask. [Browse all rules](extension/src/shared/event-catalog.js) or [try them online](https://bassshang.github.io/EventGuard/#demo) without installing anything.
 
 ## Install
 

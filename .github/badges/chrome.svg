@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="151" height="30" viewBox="0 0 151 30">
+  <title>CHROME · MV3</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h143v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#7ee2ff" d="M99 0h48v4h4v22h-4v4h-48z"/>
+  <path fill="#7ee2ff" fill-rule="evenodd" transform="translate(9 7)" d="M4 1h8v2h2v2h1v6h-2v2h-2v2H5v-2H3v-2H1V5h1V3h2zm2 4v1H5v4h1v1h4v-1h1V6h-1V5z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="62.5" y="20" fill="#fff">CHROME</text>
+    <text x="125" y="20" fill="#15151f">MV3</text>
+  </g>
+</svg>

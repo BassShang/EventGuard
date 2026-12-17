@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="30" viewBox="0 0 168 30">
+  <title>LOCAL · 32 / 32</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h160v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#7ee2ff" d="M90 0h74v4h4v22h-4v4h-74z"/>
+  <path fill="#7ee2ff" fill-rule="evenodd" transform="translate(9 7)" d="M4 1h8v2h-1v5h2v2h2v5H1v-5h2V8h2V3H4zm3 2v6H6v1h4V9H9V3z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="58" y="20" fill="#fff">LOCAL</text>
+    <text x="129" y="20" fill="#15151f">32 / 32</text>
+  </g>
+</svg>

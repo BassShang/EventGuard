@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="30" viewBox="0 0 140 30">
+  <title>ALLOW · 28</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h132v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#83ebba" d="M92 0h44v4h4v22h-4v4h-44z"/>
+  <path fill="#83ebba" fill-rule="evenodd" transform="translate(9 7)" d="M1 7h3v2h2v1h1V8h2V6h2V4h2V2h2v5h-2v2h-2v2H9v2H7v2H5v-2H3v-2H1z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="59" y="20" fill="#fff">ALLOW</text>
+    <text x="116" y="20" fill="#15151f">28</text>
+  </g>
+</svg>

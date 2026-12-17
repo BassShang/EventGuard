@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="30" viewBox="0 0 124 30">
+  <title>ASK · 14</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h116v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#ffda80" d="M76 0h44v4h4v22h-4v4h-44z"/>
+  <path fill="#ffda80" fill-rule="evenodd" transform="translate(9 7)" d="M3 1h10v2h2v5h-2v2H9v1H6V8h2V7h4V4H4v2H1V3h2zm3 12h3v3H6z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="51" y="20" fill="#fff">ASK</text>
+    <text x="100" y="20" fill="#15151f">14</text>
+  </g>
+</svg>

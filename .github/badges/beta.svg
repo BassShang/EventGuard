@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="30" viewBox="0 0 156 30">
+  <title>BETA · v1.0.1</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h148v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#ff7868" d="M82 0h70v4h4v22h-4v4h-70z"/>
+  <path fill="#ff7868" fill-rule="evenodd" transform="translate(9 7)" d="M3 2h10v2h2v8h-2v2H3v-2H1V4h2zm2 3v6h2V5zm4 0v6h2V5z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="54" y="20" fill="#fff">BETA</text>
+    <text x="119" y="20" fill="#15151f">v1.0.1</text>
+  </g>
+</svg>

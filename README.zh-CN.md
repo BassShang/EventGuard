@@ -1,8 +1,20 @@
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文**　|　**[项目主页 ↗](https://bassshang.github.io/EventGuard/zh.html)** · [交互演示](https://bassshang.github.io/EventGuard/zh.html#demo) · [动图指南](https://bassshang.github.io/EventGuard/zh.html#watch)
+
+<p align="center">
+  <a href="#install"><img src=".github/badges/beta.svg" alt="测试版 v1.0.1" /></a>
+  <a href="extension/manifest.json"><img src=".github/badges/chrome.svg" alt="Chrome Manifest V3" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/rules.svg" alt="48 条预设规则" /></a>
+  <a href="README.md"><img src=".github/badges/language.svg" alt="切换英文" /></a>
+  <br />
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/block.svg" alt="拦截 6 条" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/ask.svg" alt="询问 14 条" /></a>
+  <a href="extension/src/shared/event-catalog.js"><img src=".github/badges/allow.svg" alt="放行 28 条" /></a>
+  <a href="CHECKS.zh-CN.md"><img src=".github/badges/test.svg" alt="本地测试：32/32 通过" /></a>
+</p>
 
 <div align="center">
 
-**[获取扩展包](docs/EventGuard-v1.0.1.zip)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.zh-CN.md)　·　[查看源码](extension/)**
+**[获取扩展包](docs/EventGuard-v1.0.1.zip?raw=true)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.zh-CN.md)　·　[查看源码](extension/)**
 
 </div>
 
@@ -50,7 +62,7 @@
 
 ## 本地使用与开发
 
-扩展和[中文主页](docs/zh.html)均可直接从本地打开。主页的交互演示使用扩展的预设规则，不需要安装扩展。在 GitHub 浏览源码时，下载仓库后用浏览器打开 `docs/zh.html` 即可体验。
+[在线体验 48 条预设规则](https://bassshang.github.io/EventGuard/zh.html#demo)，无需安装扩展。也可以下载仓库，用浏览器直接打开 `docs/zh.html`。
 
 基础测试与打包使用 Node.js 22.12+ 和 `zip`，无需安装 npm 依赖。
 

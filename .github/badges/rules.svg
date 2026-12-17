@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="30" viewBox="0 0 154 30">
+  <title>PRESETS · 48</title>
+  <path fill="#1c1c2b" d="M0 4h4V0h146v4h4v22h-4v4H4v-4H0z"/>
+  <path fill="#ffda80" d="M108 0h42v4h4v22h-4v4h-42z"/>
+  <path fill="#ffda80" fill-rule="evenodd" transform="translate(9 7)" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="13" font-weight="bold" text-anchor="middle">
+    <text x="67" y="20" fill="#fff">PRESETS</text>
+    <text x="131" y="20" fill="#15151f">48</text>
+  </g>
+</svg>
