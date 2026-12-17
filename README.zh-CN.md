@@ -14,7 +14,7 @@
 
 <div align="center">
 
-**[获取扩展包](docs/EventGuard-v1.0.1.zip?raw=true)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.zh-CN.md)　·　[查看源码](extension/)**
+**[下载 ZIP](https://bassshang.github.io/EventGuard/EventGuard-v1.0.1.zip)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.zh-CN.md)　·　[查看源码](extension/)**
 
 </div>
 
@@ -45,7 +45,7 @@
 
 ![在 Chrome 中加载已解压的插件](docs/assets/install-zh.gif)
 
-1. 打开 [EventGuard-v1.0.1.zip](docs/EventGuard-v1.0.1.zip)，下载原始文件并解压。也可以直接使用本仓库的 [extension](extension/) 目录。
+1. 下载 [EventGuard-v1.0.1.zip](https://bassshang.github.io/EventGuard/EventGuard-v1.0.1.zip)（[备用下载](https://raw.githubusercontent.com/BassShang/EventGuard/main/docs/EventGuard-v1.0.1.zip)）并解压。也可以直接使用本仓库的 [extension](extension/) 目录。
 2. 在 Chrome 地址栏输入 `chrome://extensions`，打开「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。安装后保留该目录。
 4. 点击工具栏里的黑猫图标，打开总开关，再访问要测试的页面。若影响网页功能，切换为放行并刷新。

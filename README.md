@@ -18,7 +18,7 @@
 
 Control **JavaScript event listeners** in desktop Chrome, one URL at a time. Let an editor handle `copy` to preserve formatting, but stop another page’s `copy` handler from rewriting the text. Blocking a listener does **not** disable the browser’s Copy command.
 
-**v1.0.1 beta** · Manifest V3 · [Install](#install) · [Download ZIP](docs/EventGuard-v1.0.1.zip?raw=true) · [Tests & limitations](CHECKS.md) · [Source](extension/)
+**v1.0.1 beta** · Manifest V3 · [Install](#install) · [Download ZIP](https://bassshang.github.io/EventGuard/EventGuard-v1.0.1.zip) · [Tests & limitations](CHECKS.md) · [Source](extension/)
 
 ## See a listener before you allow it
 
@@ -40,7 +40,7 @@ Field blur is allowed by default. Unlisted events default to Ask. [Browse all ru
 
 ![Unzip, open chrome://extensions, enable Developer mode, load the folder and turn on EventGuard.](docs/assets/install.gif)
 
-1. [Download the ZIP](docs/EventGuard-v1.0.1.zip?raw=true) and extract it, or use [extension/](extension/) from a local checkout. Try a separate Chrome profile first.
+1. [Download EventGuard-v1.0.1.zip](https://bassshang.github.io/EventGuard/EventGuard-v1.0.1.zip) ([alternate download](https://raw.githubusercontent.com/BassShang/EventGuard/main/docs/EventGuard-v1.0.1.zip)) and extract it, or use [extension/](extension/) from a local checkout. Try a separate Chrome profile first.
 2. Paste `chrome://extensions` into Chrome and turn on **Developer mode**.
 3. Click **Load unpacked** and select the folder directly containing `manifest.json`. Keep the folder in place.
 4. Open the black cat from Chrome’s Extensions menu. Turn on the master switch and visit a test URL.
