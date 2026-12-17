@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+extension/_metadata/
+docs/.pack-*/
+*.log
+.env
+.env.*
+*.pem

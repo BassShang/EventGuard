@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>子页面测试</title>
+  <style>
+    body,
+    button {
+      font: 16px system-ui;
+    }
+    button {
+      padding: 7px;
+      margin-right: 12px;
+    }
+  </style>
+  <p>子页面 · <strong id="sample">示例文字</strong></p>
+  <button id="copy">模拟复制</button
+  >copy
+  <output id="copied">0</output>
+  <script>
+    const sample = document.getElementById('sample');
+    const copied = document.getElementById('copied');
+    window.addEventListener('blur', function onFrameBlur() {});
+    sample.addEventListener('copy', function onFrameCopy() {
+      copied.value = String(Number(copied.value) + 1);
+    });
+    document.getElementById('copy').addEventListener('click', () => {
+      sample.dispatchEvent(new Event('copy', { bubbles: true }));
+    });
+  </script>
+</html>

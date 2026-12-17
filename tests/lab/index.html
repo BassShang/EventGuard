@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EventGuard 本地自测</title>
+  <style>
+    body {
+      max-width: 660px;
+      margin: 4vw;
+      padding: 0 12px;
+      font: 16px/1.6 system-ui;
+      color: #181922;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    p {
+      color: #515462;
+    }
+    a {
+      color: #1346b8;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 6px 12px;
+      border: 1px solid #878894;
+      border-radius: 6px;
+      background: white;
+    }
+    button {
+      cursor: pointer;
+      background: #edf2ff;
+    }
+    button:hover {
+      border-color: #1346b8;
+    }
+    section {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid #ddd;
+    }
+    output {
+      font: bold 17px monospace;
+    }
+    strong {
+      background: #fff2d9;
+      padding: 4px 10px;
+    }
+    iframe {
+      display: block;
+      border: 1px dashed #878894;
+      width: 100%;
+      height: 130px;
+    }
+    nav {
+      display: flex;
+      gap: 16px;
+    }
+  </style>
+  <h1>EventGuard 本地自测</h1>
+  <p>
+    每次点击只看计数的变化。模拟事件不读写剪贴板、不记录输入内容、不发送数据。请在独立的 Chrome
+    测试配置中使用。
+  </p>
+  <nav>
+    <a href="./?case=A">网址 A</a><a href="./?case=A#field">A 加锚点</a><a href="./?case=B">网址 B</a>
+  </nav>
+  <p id="address"></p>
+  <section><button id="click">普通点击</button> click <output id="clicked">0</output></section>
+  <section><button id="blur">模拟窗口失焦</button> window.blur <output id="blurred">0</output></section>
+  <section>
+    <input id="field" readonly value="点这里，再点旁边空白处" /> 输入框 blur <output id="left">0</output>
+  </section>
+  <section>
+    <button id="bind">注册复制监听</button><strong id="sample">示例文字</strong
+    ><button id="copy">模拟复制</button> copy <output id="copied">0</output>
+  </section>
+  <section><button id="cancel">检查默认操作</button> <output id="result">未测试</output></section>
+  <section><button id="frame">加载子页面</button></section>
+  <script>
+    const get = (id) => document.getElementById(id);
+    const count = (id) => (get(id).value = String(Number(get(id).value) + 1));
+    get('address').textContent = location.pathname + location.search;
+    get('click').addEventListener('click', () => count('clicked'));
+    window.addEventListener('blur', function onMainBlur() {
+      count('blurred');
+    });
+    get('blur').addEventListener('click', () => window.dispatchEvent(new Event('blur')));
+    get('field').addEventListener('blur', () => count('left'));
+    get('bind').addEventListener('click', () => {
+      get('sample').addEventListener('copy', function onMainCopy() {
+        count('copied');
+      });
+      get('bind').textContent = '已注册';
+      get('bind').disabled = true;
+    });
+    get('copy').addEventListener('click', () =>
+      get('sample').dispatchEvent(new Event('copy', { bubbles: true })),
+    );
+    get('cancel').addEventListener('click', () => {
+      const test = document.createElement('button');
+      test.onclick = () => false;
+      const ok = test.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+      get('result').value = ok ? '未取消' : '已取消';
+    });
+    get('frame').addEventListener('click', () => {
+      const frame = document.createElement('iframe');
+      frame.title = '子页面测试';
+      frame.src = './frame.html';
+      get('frame').replaceWith(frame);
+    });
+  </script>
+</html>
