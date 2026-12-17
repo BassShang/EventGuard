@@ -1,3 +1,4 @@
+import { bindLanguage, diagnostic, t, snippetCode } from '../shared/language.js';
 import { isGuardableUrl, normalizeUrl, isLanUrl, isFileUrl } from '../shared/url-utils.js';
 
 const masterToggle = document.getElementById('master-toggle');
@@ -31,15 +32,15 @@ const snippetCache = new Map();
 
 function renderMaster(enabled) {
   masterToggle.checked = enabled;
-  masterLabel.textContent = enabled ? '全局门禁与事件拦截已开启' : '未开启全局防护';
+  masterLabel.textContent = enabled ? t('masterOn') : t('masterOff');
   masterLabel.classList.toggle('active', enabled);
 }
 
 function renderStatus() {
   if (!activeTab || !isGuardableUrl(activeTab.url)) {
-    urlText.textContent = activeTab?.url || '非网页标签页';
+    urlText.textContent = activeTab?.url || t('notPage');
     lanBadge.classList.add('hidden');
-    statusBadge.textContent = '浏览器内部页';
+    statusBadge.textContent = t('internal');
     statusBadge.className = 'badge';
     urlActionBtn.classList.add('hidden');
     return;
@@ -48,17 +49,17 @@ function renderStatus() {
   currentNormalizedUrl = normalizeUrl(activeTab.url);
   urlText.textContent = currentNormalizedUrl;
   if (isLanUrl(currentNormalizedUrl)) {
-    lanBadge.textContent = '局域网';
+    lanBadge.textContent = t('lan');
     lanBadge.classList.remove('hidden');
   } else if (isFileUrl(currentNormalizedUrl)) {
-    lanBadge.textContent = '本地文件';
+    lanBadge.textContent = t('file');
     lanBadge.classList.remove('hidden');
   } else {
     lanBadge.classList.add('hidden');
   }
 
   if (!currentState?.masterEnabled) {
-    statusBadge.textContent = '已关闭';
+    statusBadge.textContent = t('off');
     statusBadge.className = 'badge';
     urlActionBtn.classList.add('hidden');
     return;
@@ -69,30 +70,30 @@ function renderStatus() {
     liveMode === 'intercept' || liveMode === 'bypass' ? liveMode : savedPolicy?.mode || 'unhooked';
 
   if (needsReload || (savedPolicy?.mode === 'intercept' && liveMode !== 'intercept')) {
-    statusBadge.textContent = '待刷新';
+    statusBadge.textContent = t('reload');
     statusBadge.className = 'badge';
-    urlActionBtn.textContent = '刷新页面，接管原有监听';
+    urlActionBtn.textContent = t('reloadAction');
     urlActionBtn.className = 'action-btn to-intercept';
     urlActionBtn.dataset.targetMode = 'reload';
     urlActionBtn.dataset.needsReload = 'true';
   } else if (effectiveMode === 'intercept' && liveMode === 'intercept') {
-    statusBadge.textContent = '拦截中';
+    statusBadge.textContent = t('intercepting');
     statusBadge.className = 'badge badge-intercept';
-    urlActionBtn.textContent = '对此 URL 切换为放行（即时生效）';
+    urlActionBtn.textContent = t('bypassAction');
     urlActionBtn.className = 'action-btn to-bypass';
     urlActionBtn.dataset.targetMode = 'bypass';
     urlActionBtn.dataset.needsReload = 'false';
   } else if (effectiveMode === 'bypass') {
-    statusBadge.textContent = '已放行';
+    statusBadge.textContent = t('bypassed');
     statusBadge.className = 'badge badge-bypass';
-    urlActionBtn.textContent = '对此 URL 开启拦截并刷新页面';
+    urlActionBtn.textContent = t('interceptAction');
     urlActionBtn.className = 'action-btn to-intercept';
     urlActionBtn.dataset.targetMode = 'intercept';
     urlActionBtn.dataset.needsReload = 'true';
   } else {
-    statusBadge.textContent = '未介入';
+    statusBadge.textContent = t('inactive');
     statusBadge.className = 'badge';
-    urlActionBtn.textContent = '对此 URL 开启拦截并刷新页面';
+    urlActionBtn.textContent = t('interceptAction');
     urlActionBtn.className = 'action-btn to-intercept';
     urlActionBtn.dataset.targetMode = 'intercept';
     urlActionBtn.dataset.needsReload = 'true';
@@ -105,7 +106,7 @@ async function refresh() {
     chrome.tabs.query({ active: true, currentWindow: true }),
   ]);
 
-  if (!state?.ok) throw new Error(state?.error || '无法读取设置');
+  if (!state?.ok) throw new Error(diagnostic(state?.error) || t('readFailed'));
   currentState = state;
   activeTab = tabs[0] || null;
   renderMaster(Boolean(state?.masterEnabled));
@@ -168,7 +169,7 @@ async function fetchAndRenderLogs() {
 function renderLogList() {
   logListEl.innerHTML = '';
   if (cachedLogs.length === 0) {
-    logListEl.innerHTML = '<div class="log-empty">暂无被拦截的记录</div>';
+    logListEl.innerHTML = `<div class="log-empty">${t('noLogs')}</div>`;
     return;
   }
 
@@ -185,7 +186,7 @@ function renderLogList() {
 
     const kind = document.createElement('span');
     kind.className = `kind-badge ${entry.kind === 'triggered' ? 'kind-trig' : 'kind-reg'}`;
-    kind.textContent = entry.kind === 'triggered' ? '触发' : '注册';
+    kind.textContent = entry.kind === 'triggered' ? t('trigger') : t('register');
 
     const ev = document.createElement('span');
     ev.className = 'log-ev';
@@ -222,7 +223,7 @@ function renderLogList() {
             snippetCache.set(entry.logId, res.snippet);
           }
         } catch {
-          snippetCache.set(entry.logId, { code: '// 无法读取源码片段', fnName: '', callsite: '' });
+          snippetCache.set(entry.logId, { sourceError: 'unreadable', fnName: '', callsite: '' });
         }
         if (expandedLogId === entry.logId) renderLogList();
       }
@@ -237,17 +238,17 @@ function renderLogList() {
       if (!snip) {
         const loading = document.createElement('div');
         loading.className = 'snippet-meta';
-        loading.textContent = '正在提取原始回调代码…';
+        loading.textContent = t('loadingCode');
         box.appendChild(loading);
       } else {
         const meta = document.createElement('div');
         meta.className = 'snippet-meta';
-        meta.textContent = `${snip.fnName || '(匿名函数)'}${snip.callsite ? ` · ${snip.callsite}` : ''}`;
+        meta.textContent = `${snip.fnName || t('anonymous')}${snip.callsite ? ` · ${snip.callsite}` : ''}`;
         const pre = document.createElement('pre');
         pre.className = 'snippet-code';
         pre.textContent = snip.truncated
-          ? `${snip.code}\n...（已截断，共 ${snip.totalLength} 字符）`
-          : snip.code;
+          ? `${snippetCode(snip)}\n${t('truncated').replace('{n}', snip.totalLength)}`
+          : snippetCode(snip);
         box.append(meta, pre);
       }
       item.appendChild(box);
@@ -281,7 +282,7 @@ async function applyChange(message, reload = false) {
   try {
     if (message) {
       const res = await chrome.runtime.sendMessage(message);
-      if (!res?.ok) throw new Error(res?.error || '未收到保存确认');
+      if (!res?.ok) throw new Error(diagnostic(res?.error) || t('unconfirmed'));
     }
     if (reload) {
       await chrome.tabs.reload(activeTab.id);
@@ -291,7 +292,7 @@ async function applyChange(message, reload = false) {
     await refresh();
   } catch (error) {
     renderMaster(Boolean(currentState?.masterEnabled));
-    reportError(new Error('操作失败：' + error.message));
+    reportError(new Error(t('failed') + error.message));
   } finally {
     masterToggle.disabled = urlActionBtn.disabled = false;
   }
@@ -320,4 +321,11 @@ openOptionsBtn.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-refresh().catch(reportError);
+bindLanguage(() => {
+  saveError.hidden = true;
+  if (currentState) {
+    renderMaster(currentState.masterEnabled);
+    renderStatus();
+    if (logExpanded) renderLogList();
+  }
+}).then(refresh).catch(reportError);

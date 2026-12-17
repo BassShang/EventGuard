@@ -1,52 +1,52 @@
-[![EventGuard · 网页能监听什么，由你决定。](preview.png)](#install)
+**English** · [简体中文](README.zh-CN.md)
 
-<div align="center">
-
-**[获取扩展包](docs/EventGuard-v1.0.1.zip)　·　[安装指南](#install)　·　[测试与已知问题](CHECKS.md)　·　[查看源码](extension/)**
-
-</div>
+[![EventGuard — Decide what pages can listen for](preview.png)](#install)
 
 # EventGuard
 
-切换标签时，你可能希望阅读页继续播放音频。复制文字时，你也许希望编辑器能保留格式。EventGuard 让你按网址和事件类型做决定。
+Control **JavaScript event listeners** in desktop Chrome, one URL at a time. Let an editor handle `copy` to preserve formatting, but stop another page’s `copy` handler from rewriting the text. Blocking a listener does **not** disable the browser’s Copy command.
 
-**当前为 v1.0.1 测试版。** 桌面 Chrome 扩展，使用 Manifest V3。建议先在独立的浏览器配置中试用。切回拦截后，新监听会立即按规则处理。若工具栏显示「待刷新」，请先保存网页上的工作，再刷新以接管原有监听。详见[修复记录与使用限制](CHECKS.md#known)。
+**v1.0.1 beta** · Manifest V3 · [Install](#install) · [Download ZIP](docs/EventGuard-v1.0.1.zip?raw=true) · [Tests & limitations](CHECKS.md) · [Source](extension/)
 
-## 一次复制，三种选择
+## See a listener before you allow it
 
-1. **选网址。** 开启总开关后，首次访问普通网页时选择「开启拦截并进入」或「直接放行进入」。可以记住精确网址。
-2. **看目标。** 当网页请求注册 `copy` 监听时，浮窗显示事件名、目标和来源。红框帮助你判断是编辑器还是其他区域在监听。
-3. **做决定。** 拦截监听或放行监听。可以选「仅本次」「本 URL 记住」或「全局记住」。「仅本次」针对当前这组监听请求，允许后只处理后续触发的事件。
+![The local test page registers a copy listener. Block it once and a simulated copy leaves its callback count at zero.](docs/assets/usage.gif)
 
-| 默认动作 | 数量 | 常见事件 |
+1. **Choose the URL.** With the master switch on, intercept a new page or bypass it. Remember the choice only for URLs you want stored.
+2. **Inspect the request.** When the page registers an Ask listener, check its event, target and source. Look for the red outline.
+3. **Block or allow.** Decide for the current group of requests, remember for this URL or apply globally. Allowing a listener covers future events; earlier ones are not replayed.
+
+| Preset | Count | Examples |
 | --- | ---: | --- |
-| 拦截 | 6 | 标签页可见性变化、窗口失焦、页面离开 |
-| 询问 | 14 | 复制、粘贴、右键菜单、键盘按键 |
-| 放行 | 28 | 点击、输入、滚动、窗口调整 |
+| Block | 6 | Tab visibility, window blur, leaving the page |
+| Ask | 14 | Copy, paste, context menu, key presses |
+| Allow | 28 | Clicks, typing into a field, scrolling, resizing |
 
-[查看完整规则](extension/src/shared/event-catalog.js) · 默认允许输入框失焦，未配置的事件先询问。
+Field blur is allowed by default. Unlisted events default to Ask. [Browse all rules](extension/src/shared/event-catalog.js) or open `docs/index.html` locally to try the interactive simulation without installing anything. Switch to 中文 in the header.
 
-<a id="install"></a>
-## 安装
+## Install
 
-1. 打开 [EventGuard-v1.0.1.zip](docs/EventGuard-v1.0.1.zip)，下载原始文件并解压。也可以直接使用本仓库的 [extension](extension/) 目录。
-2. 在 Chrome 地址栏输入 `chrome://extensions`，打开「开发者模式」。
-3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。安装后保留该目录。
-4. 点击工具栏里的黑猫图标，打开总开关，再访问要测试的页面。若影响网页功能，切换为放行并刷新。
+![Unzip, open chrome://extensions, enable Developer mode, load the folder and turn on EventGuard.](docs/assets/install.gif)
 
-## 权限与数据
+1. [Download the ZIP](docs/EventGuard-v1.0.1.zip?raw=true) and extract it, or use [extension/](extension/) from a local checkout. Try a separate Chrome profile first.
+2. Paste `chrome://extensions` into Chrome and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder directly containing `manifest.json`. Keep the folder in place.
+4. Open the black cat from Chrome’s Extensions menu. Turn on the master switch and visit a test URL.
 
-- `<all_urls>`、`scripting` 用于在获准网页及子框架内处理监听。扩展需要广泛的网站访问权限。
-- `declarativeNetRequest` 主要处理 HTTP(S) 顶层 GET 导航。文件访问走单独逻辑。浏览器内部页、表单提交和单页应用内部跳转不保证出现门禁。
-- `tabs`、`webNavigation` 用于识别标签页、导航和分发设置。通过 `storage` 在本机保存偏好、网址策略和标签页会话。
-- 已记住的网址保留非默认端口、路径和查询参数，忽略 `#` 后的片段。含有临时凭证或个人信息的链接请取消勾选「记住」。已有记录可在设置中删除。
-- 默认启用「可见性状态伪装」，可能影响自动暂停等功能，可在设置中关闭。事件监听控制无法覆盖所有网页行为或网络请求。
+**Language.** The extension follows Chrome’s UI language initially (Chinese or English, with English as fallback). Switch via **中文 / English** in the popup, URL gate or settings. The local preference also updates open prompts and logs without reloading a site. Chrome controls the language of its own extension listing.
 
-## 本地使用与开发
+**If a site breaks**, save your work, bypass that URL and reload. Switching back to interception covers new listeners immediately; listeners added during bypass need a reload. The first tab at startup can also open before the extension is ready. Check the popup for a reload notice.
 
-扩展和[项目主页](docs/index.html)均可直接从本地打开。主页的交互演示使用扩展的预设规则，不需要安装扩展。在 GitHub 浏览源码时，下载仓库后用浏览器打开 `docs/index.html` 即可体验。
+## Permissions and boundaries
 
-基础测试与打包使用 Node.js 22.12+ 和 `zip`，无需安装 npm 依赖。
+- `<all_urls>` and `scripting` enable early handling in permitted pages and frames. This is broad site access. EventGuard does not block all tracking, scripts or network traffic.
+- `declarativeNetRequest` gates mainly top-level HTTP(S) GET navigations. Browser pages, form submissions and client-side routes may skip the gate. File access follows a separate path.
+- `tabs` and `webNavigation` identify tabs and navigations. `storage` holds local preferences, URL policies and tab sessions. Saved URLs include non-default ports, paths and **query strings**, not fragments. Uncheck Remember for links containing personal data or tokens. Delete saved entries in settings.
+- Visibility spoofing is on by default and may affect automatic pausing. You can disable it in settings. [Read the test notes](CHECKS.md#known) before relying on the beta.
+
+## Local development
+
+Use Node.js 22.12+ and Info-ZIP. No npm dependencies are needed for unit tests or packaging.
 
 ```sh
 npm test
@@ -54,22 +54,6 @@ npm run test:known
 npm run build
 ```
 
-- `npm test` 运行完整的 Node 测试集。`npm run test:known` 单独运行[六项回归测试](CHECKS.md#known)。
-- `npm run build` 从源码更新 `docs/catalog.js` 和主页下载包。包内只有扩展清单、图标和源码。
-- `docs/` 可作为静态网站根目录，使用相对路径。网站演示与[真实扩展的本地测试页](tests/lab/index.html)相互独立。
+The build refreshes `docs/catalog.js` from the extension presets and creates the versioned extension ZIP in `docs/`. Serve `docs/` as a static root or open `docs/index.html` directly. The [browser fixture](tests/lab/) tests the real extension, independently of the homepage simulation.
 
-### 可选的浏览器回归测试
-
-运行 `npm ci` 安装测试依赖，将 `CHROME_PATH` 设为 Chrome for Testing 的可执行文件路径，再运行 `npm run test:browser`。也可以用 `npx playwright-core install chromium` 安装测试浏览器并省略 `CHROME_PATH`。
-
-测试只在本机临时端口提供示例页，使用单独的临时配置两次启动浏览器，验证进程重启后的策略恢复。默认等待扩展设置加载。使用 `EG_COLD_START=1 npm run test:browser` 可在重启后立即访问首个页面，输出是否需要手动刷新。测试会在出现「待刷新」时点击刷新按钮并重新验证。
-
-## 目录
-
-| 路径 | 内容 |
-| --- | --- |
-| [extension/src/background](extension/src/background/) | 扩展后台、导航规则和标签页策略 |
-| [extension/src/content](extension/src/content/) | 事件监听处理、跨框架消息、浮窗与审批队列 |
-| [extension/src/shared](extension/src/shared/) | 事件目录、网址规范化、设置与存储 |
-| [docs](docs/) | 静态主页、交互演示与测试版下载 |
-| [tests](tests/) | 回归测试与 Chrome 实测页 |
+For browser tests (including language switching), run `npm ci`, set `CHROME_PATH` to Chrome for Testing, then run `npm run test:browser`. Alternatively, run `npx playwright-core install chromium` and omit `CHROME_PATH`. Run `npm run test:site` to test the bilingual homepage. The extension suite uses loopback and a temporary profile, including a full restart. Use `EG_COLD_START=1 npm run test:browser` to exercise opening a tab immediately after restart.

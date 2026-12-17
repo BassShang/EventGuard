@@ -1,3 +1,4 @@
+import { bindLanguage, diagnostic, t } from '../shared/language.js';
 import { parseGateTarget, parseUrlParts } from '../shared/url-utils.js';
 
 const urlDisplay = document.getElementById('url-display');
@@ -19,17 +20,17 @@ function showError(msg) {
 function renderUrl(rawUrl) {
   const parts = parseUrlParts(rawUrl);
   if (!parts) {
-    showError('无法解析目标 URL，请返回上一页重试。');
+    showError(t('parseError'));
     btnIntercept.disabled = true;
     btnBypass.disabled = true;
     return;
   }
 
   if (parts.isLan) {
-    lanBadge.textContent = '局域网地址';
+    lanBadge.textContent = t('lanAddress');
     lanBadge.classList.remove('hidden');
   } else if (parts.isFile) {
-    lanBadge.textContent = '本地文件';
+    lanBadge.textContent = t('file');
     lanBadge.classList.remove('hidden');
   }
 
@@ -54,15 +55,17 @@ function renderUrl(rawUrl) {
 }
 
 async function init() {
-  renderUrl(targetUrl);
+  if (!parseUrlParts(targetUrl)) return;
   try {
     const state = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
     if (state?.ok && state.settings) {
       rememberCheckbox.checked = Boolean(state.settings.gateRememberDefault);
     }
   } catch {
-    // keep default checked
+    // If settings are unavailable, do not persist the URL by default.
+    rememberCheckbox.checked = false;
   }
+  rememberCheckbox.disabled = btnIntercept.disabled = btnBypass.disabled = false;
 }
 
 async function submitDecision(mode) {
@@ -81,7 +84,7 @@ async function submitDecision(mode) {
     });
 
     if (!res?.ok) {
-      throw new Error(res?.error || '保存拦截策略失败');
+      throw new Error(diagnostic(res?.error) || t('policyFailed'));
     }
 
     const nextUrl = res.redirectUrl || targetUrl;
@@ -91,7 +94,7 @@ async function submitDecision(mode) {
       window.location.replace(nextUrl);
     }
   } catch (err) {
-    showError(`操作失败：${err.message || err}`);
+    showError(t('failed') + (err.message || err));
     btnIntercept.disabled = false;
     btnBypass.disabled = false;
   }
@@ -112,4 +115,7 @@ btnOptions.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-init();
+bindLanguage(() => {
+  errorBox.classList.add('hidden');
+  renderUrl(targetUrl);
+}).then(init);

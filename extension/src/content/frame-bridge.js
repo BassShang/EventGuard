@@ -4,6 +4,7 @@
   if (globalThis.__EVENT_GUARD_BRIDGE_INIT__) return;
   globalThis.__EVENT_GUARD_BRIDGE_INIT__ = true;
 
+  const { t, diagnostic } = globalThis.__EventGuardI18n;
   const isTopFrame = window === window.top;
   const nonce =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -97,7 +98,7 @@
       const timer = setTimeout(() => {
         pendingSnippets.delete(requestId);
         resolve({
-          code: '// 读取源码超时',
+          sourceError: 'timeout',
           fnName: '',
           truncated: false,
           totalLength: 0,
@@ -127,7 +128,7 @@
       // ignore
     }
     return {
-      code: '// 无法跨框架读取该子 iframe 的源码片段',
+      sourceError: 'frameError',
       fnName: '',
       truncated: false,
       totalLength: 0,
@@ -229,10 +230,10 @@
                 eventType: card.eventType,
                 action: decision,
               });
-              if (!response?.ok) throw new Error(response?.error || '未收到保存确认');
+              if (!response?.ok) throw new Error(diagnostic(response?.error) || t('unconfirmed'));
               // CONFIG_UPDATED reconciles the registrations in every affected frame.
             } catch (error) {
-              alertUI.showError('规则保存失败，请重试或选「仅本次」。' + error.message);
+              alertUI.showError(error.message);
             }
             return;
           }
@@ -362,6 +363,7 @@
           pendingSnippets.delete(msg.requestId);
           resolve({
             code: msg.code,
+            sourceError: msg.sourceError,
             fnName: msg.fnName,
             truncated: Boolean(msg.truncated),
             totalLength: msg.totalLength ?? 0,

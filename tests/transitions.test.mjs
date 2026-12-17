@@ -155,13 +155,21 @@ test('多次改为询问不重复排队，移除和终止监听会撤销审批',
 
 test('合并审批只撤掉指定框架的记录并更换高亮目标', () => {
   const q = globalThis.__EventGuardQueue.createQueueState();
-  for (let i = 0; i < 6; i++) q.enqueue({ id: 'r-1', frameId: i, eventType: 'copy', targetKey: 'sample' });
+  for (let i = 0; i < 6; i++) {
+    q.enqueue({
+      id: 'r-1', frameId: i, eventType: 'copy', targetKey: 'sample',
+      targetLabel: 'sample-' + i, isVisible: i > 0, rect: { x: i },
+    });
+  }
   assert.equal(q.cancelRecord(0, 'r-1'), true);
   assert.equal(q.cancelRecord(0, 'r-1'), false);
   const [card] = q.getCards();
   assert.equal(card.count, 5);
   assert.equal(card.targetCount, 5);
   assert.equal(card.frameId, 1);
+  assert.equal(card.targetLabel, 'sample-1');
+  assert.equal(card.isVisible, true);
+  assert.deepEqual(card.rect, { x: 1 });
 });
 
 test('多次关闭和放行后重新接管新监听，旧监听不重复执行', () => {
@@ -194,6 +202,23 @@ test('启动同步保留已注册的脚本，仅补齐丢失项', async () => {
     scripts.map((s) => s.id),
     ['event-guard-main', 'event-guard-isolated'],
   );
+});
+
+test('upgrade the persisted isolated scripts once without removing the main hook', async () => {
+  const { api, worker } = controller();
+  const main = { id: 'event-guard-main' };
+  let isolated = { id: 'event-guard-isolated', js: ['src/content/overlay-ui.js'] };
+  let updates = 0;
+  api.scripting.getRegisteredContentScripts = async () => [main, isolated];
+  api.scripting.updateContentScripts = async ([next]) => {
+    assert.equal(next.id, isolated.id);
+    isolated = next;
+    updates++;
+  };
+  await worker.syncAll();
+  await worker.syncAll();
+  assert.equal(updates, 1);
+  assert.deepEqual(isolated.js.slice(0, 2), ['src/shared/i18n.js', 'src/shared/event-text.js']);
 });
 
 test('总开关写入失败时恢复动态规则、临时规则、临时选择和内容脚本', async () => {

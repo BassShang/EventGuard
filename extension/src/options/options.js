@@ -1,3 +1,4 @@
+import { bindLanguage, diagnostic, t } from '../shared/language.js';
 import { createDefaultSettings, getEventInfo } from '../shared/event-catalog.js';
 import { isGuardableUrl, isLanUrl, isFileUrl } from '../shared/url-utils.js';
 
@@ -28,7 +29,7 @@ let ruleFilter = 'all';
 let urlFilter = 'all';
 let toastTimer = null;
 
-function showToast(text = '已保存', error = false) {
+function showToast(text = t('saved'), error = false) {
   toastEl.classList.toggle('error', error);
   toastEl.setAttribute('role', error ? 'alert' : 'status');
   toastEl.textContent = text;
@@ -39,25 +40,25 @@ function showToast(text = '已保存', error = false) {
 
 async function loadState() {
   const res = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
-  if (!res?.ok) throw new Error(res?.error || '无法读取设置');
+  if (!res?.ok) throw new Error(diagnostic(res?.error) || t('readFailed'));
   state = res;
   renderAll();
 }
 
-async function save(message, text = '规则已更新') {
+async function save(message, text = t('updated')) {
   try {
     const res = await chrome.runtime.sendMessage(message);
-    if (!res?.ok) throw new Error(res?.error || '未收到保存确认');
+    if (!res?.ok) throw new Error(diagnostic(res?.error) || t('unconfirmed'));
   } catch (error) {
     renderAll();
-    showToast('保存失败：' + error.message, true);
+    showToast(t('saveFailed') + error.message, true);
     return false;
   }
   try {
     await loadState();
     showToast(text);
   } catch (error) {
-    showToast('已保存，请刷新设置页：' + error.message, true);
+    showToast(t('refreshSettings') + error.message, true);
   }
   return true;
 }
@@ -90,7 +91,7 @@ function renderRules() {
   const filtered = entries.filter(([ev, action]) => {
     if (ruleFilter !== 'all' && action !== ruleFilter) return false;
     if (!q) return true;
-    const info = getEventInfo(ev);
+    const info = getEventInfo(ev, document.documentElement.lang === 'en' ? 'en' : 'zh');
     return (
       ev.toLowerCase().includes(q) ||
       info.label.toLowerCase().includes(q) ||
@@ -100,12 +101,12 @@ function renderRules() {
 
   rulesListEl.innerHTML = '';
   if (filtered.length === 0) {
-    rulesListEl.innerHTML = '<div class="empty-state">没有匹配的事件规则</div>';
+    rulesListEl.innerHTML = `<div class="empty-state">${t('noRules')}</div>`;
     return;
   }
 
   for (const [ev, action] of filtered) {
-    const info = getEventInfo(ev);
+    const info = getEventInfo(ev, document.documentElement.lang === 'en' ? 'en' : 'zh');
     const row = document.createElement('div');
     row.className = 'row-card';
 
@@ -133,9 +134,9 @@ function renderRules() {
     const seg = document.createElement('div');
     seg.className = 'seg';
     for (const [val, text] of [
-      ['block', '拦截'],
-      ['ask', '询问'],
-      ['allow', '放行'],
+      ['block', t('block')],
+      ['ask', t('ask')],
+      ['allow', t('allow')],
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -166,11 +167,11 @@ function renderUrls() {
   urlsListEl.innerHTML = '';
   if (filtered.length === 0) {
     urlsListEl.innerHTML =
-      '<div class="empty-state">暂无已记录的精确 URL（访问新页面在门禁页勾选记住，或在上方手动添加）。</div>';
+      `<div class="empty-state">${t('noUrls')}</div>`;
     return;
   }
 
-  const actionLabel = { block: '拦截', allow: '放行', ask: '询问' };
+  const actionLabel = { block: t('block'), allow: t('allow'), ask: t('ask') };
 
   for (const [url, pol] of filtered) {
     const row = document.createElement('div');
@@ -184,12 +185,12 @@ function renderUrls() {
     if (isLanUrl(url)) {
       const lan = document.createElement('span');
       lan.className = 'lan-tag';
-      lan.textContent = '局域网';
+      lan.textContent = t('lan');
       head.appendChild(lan);
     } else if (isFileUrl(url)) {
       const fileTag = document.createElement('span');
       fileTag.className = 'lan-tag';
-      fileTag.textContent = '本地文件';
+      fileTag.textContent = t('file');
       head.appendChild(fileTag);
     }
     const urlSpan = document.createElement('span');
@@ -208,7 +209,7 @@ function renderUrls() {
         chip.textContent = `${ev}: ${actionLabel[act] || act}`;
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
-        clearBtn.title = '移除此事件覆写';
+        clearBtn.title = t('removeOverride');
         clearBtn.textContent = '×';
         clearBtn.addEventListener('click', async () => {
           await save(
@@ -219,7 +220,7 @@ function renderUrls() {
               eventType: ev,
               action: null,
             },
-            '已移除单事件覆写'
+            t('removedOverride')
           );
         });
         chip.appendChild(clearBtn);
@@ -234,8 +235,8 @@ function renderUrls() {
     const seg = document.createElement('div');
     seg.className = 'seg';
     for (const [modeVal, label] of [
-      ['intercept', '拦截'],
-      ['bypass', '已放行'],
+      ['intercept', t('intercept')],
+      ['bypass', t('bypass')],
     ]) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -246,7 +247,7 @@ function renderUrls() {
       btn.addEventListener('click', async () => {
         await save(
           { type: 'SET_URL_POLICY', url, mode: modeVal },
-          modeVal === 'intercept' ? '已保存，请刷新已打开的网页以接管原有监听' : '已保存放行策略'
+          modeVal === 'intercept' ? t('savedIntercept') : t('savedBypass')
         );
       });
       seg.appendChild(btn);
@@ -255,9 +256,9 @@ function renderUrls() {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'del-btn';
-    delBtn.textContent = '删除';
+    delBtn.textContent = t('remove');
     delBtn.addEventListener('click', async () => {
-      await save({ type: 'DELETE_URL_POLICY', url }, '已删除 URL 记录');
+      await save({ type: 'DELETE_URL_POLICY', url }, t('removedUrl'));
     });
 
     actions.append(seg, delBtn);
@@ -324,11 +325,11 @@ addEventForm.addEventListener('submit', async (e) => {
   const name = newEventNameEl.value.trim();
   if (!name) return;
   const action = newEventActionEl.value;
-  if (await updateRule(name, action, `已添加事件规则: ${name}`)) newEventNameEl.value = '';
+  if (await updateRule(name, action, t('added') + name)) newEventNameEl.value = '';
 });
 
 resetDefaultsBtn.addEventListener('click', () => {
-  save({ type: 'UPDATE_SETTINGS', settings: createDefaultSettings() }, '已恢复默认规则');
+  save({ type: 'UPDATE_SETTINGS', settings: createDefaultSettings() }, t('restored'));
 });
 
 // Add exact URL manually
@@ -336,7 +337,7 @@ addUrlForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const rawUrl = newUrlInputEl.value.trim();
   if (!isGuardableUrl(rawUrl)) {
-    showToast('请输入以 http://、https:// 或 file:// 开头的完整 URL');
+    showToast(t('enterUrl'));
     return;
   }
   const saved = await save(
@@ -345,9 +346,12 @@ addUrlForm.addEventListener('submit', async (e) => {
       url: rawUrl,
       mode: newUrlModeEl.value,
     },
-    '已保存网址策略，请刷新已打开的网页'
+    t('savedUrl')
   );
   if (saved) newUrlInputEl.value = '';
 });
 
-loadState().catch((error) => showToast(error.message, true));
+bindLanguage(() => {
+  toastEl.classList.add('hidden');
+  renderAll();
+}).then(loadState).catch((error) => showToast(error.message, true));

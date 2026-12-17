@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "按网址管理网页事件监听，逐项拦截、询问或放行，审批时用红框标出监听目标。"
+  },
+  "actionTitle": {
+    "message": "EventGuard 事件监听管理"
+  }
+}

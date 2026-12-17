@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EventGuard · 规则与 URL 设置</title>
+  <title data-i18n="optionsTitle"></title>
   <link rel="stylesheet" href="options.css" />
+  <link rel="stylesheet" href="../shared/language.css" />
 </head>
 <body>
   <div class="layout">
@@ -12,76 +13,77 @@
       <div class="brand">
         <img src="../../assets/icon-48.png" alt="EventGuard" class="logo" />
         <div>
-          <h1>EventGuard 设置中心</h1>
-          <p class="sub">配置全局事件监听默认规则与精确 URL 记忆策略（支持 192.168.x.x 局域网与端口）</p>
+          <h1 data-i18n="optionsHeading"></h1>
+          <p class="sub" data-i18n="optionsIntro"></p>
         </div>
       </div>
-      <div class="toast hidden" id="toast">已保存</div>
+      <div class="toast hidden" id="toast"></div>
+      <button type="button" id="language" class="language"></button>
     </header>
 
     <nav class="tabs">
-      <button class="tab active" data-tab="rules">事件规则配置</button>
-      <button class="tab" data-tab="urls">已记录 URL 管理 <span class="tab-count" id="url-count">0</span></button>
+      <button class="tab active" data-tab="rules" data-i18n="rules"></button>
+      <button class="tab" data-tab="urls"><span data-i18n="urls"></span> <span class="tab-count" id="url-count">0</span></button>
     </nav>
 
     <!-- Tab 1: Event Rules -->
     <section class="tab-panel" id="panel-rules">
       <div class="settings-grid">
         <div class="setting-card">
-          <div class="setting-title">blur 事件拦截范围</div>
-          <p class="setting-desc">保护表单输入框正常失焦校验，仅拦截切屏导致的窗口失焦。</p>
+          <div class="setting-title" data-i18n="blurTitle"></div>
+          <p class="setting-desc" data-i18n="blurHint"></p>
           <select id="blur-scope" class="select">
-            <option value="window_document">仅拦截 window / document（推荐）</option>
-            <option value="all">拦截全部元素（含输入框）</option>
+            <option value="window_document" data-i18n="windowOnly"></option>
+            <option value="all" data-i18n="allElements"></option>
           </select>
         </div>
 
         <div class="setting-card">
-          <div class="setting-title">未配置事件的默认动作</div>
-          <p class="setting-desc">当网页注册下方规则表中未列出的事件时采取的策略。</p>
+          <div class="setting-title" data-i18n="fallback"></div>
+          <p class="setting-desc" data-i18n="fallbackHint"></p>
           <select id="default-action" class="select">
-            <option value="ask">弹窗提醒 + 红框标记（推荐）</option>
-            <option value="allow">默认放行</option>
-            <option value="block">默认静默拦截</option>
+            <option value="ask" data-i18n="askHighlight"></option>
+            <option value="allow" data-i18n="allowDefault"></option>
+            <option value="block" data-i18n="silent"></option>
           </select>
         </div>
 
         <div class="setting-card toggle-card">
           <div>
-            <div class="setting-title">可见性状态伪装</div>
-            <p class="setting-desc">拦截切屏事件时同步伪装 document.hidden=false、visibilityState='visible' 与 hasFocus()=true。</p>
+            <div class="setting-title" id="spoof-label" data-i18n="spoof"></div>
+            <p class="setting-desc" data-i18n="spoofHint"></p>
           </div>
-          <input type="checkbox" id="spoof-visibility" class="chk" />
+          <input type="checkbox" id="spoof-visibility" aria-labelledby="spoof-label" class="chk" />
         </div>
 
         <div class="setting-card toggle-card">
           <div>
-            <div class="setting-title">门禁页默认勾选「记住此 URL」</div>
-            <p class="setting-desc">取消勾选后每次在门禁页都默认仅对当前标签页本次访问生效。</p>
+            <div class="setting-title" id="remember-label" data-i18n="remember"></div>
+            <p class="setting-desc" data-i18n="rememberHint"></p>
           </div>
-          <input type="checkbox" id="gate-remember" class="chk" />
+          <input type="checkbox" id="gate-remember" aria-labelledby="remember-label" class="chk" />
         </div>
       </div>
 
       <div class="toolbar">
-        <input type="text" id="rule-search" class="input" placeholder="搜索事件名或风险说明（如 blur、copy、键盘）…" />
+        <input type="text" id="rule-search" class="input" data-placeholder="ruleSearch" />
         <div class="filter-pills" id="rule-filters">
-          <button class="pill active" data-filter="all">全部</button>
-          <button class="pill" data-filter="block">默认拦截</button>
-          <button class="pill" data-filter="allow">默认放行</button>
-          <button class="pill" data-filter="ask">弹窗询问</button>
+          <button class="pill active" data-filter="all" data-i18n="all"></button>
+          <button class="pill" data-filter="block" data-i18n="blockDefault"></button>
+          <button class="pill" data-filter="allow" data-i18n="allowDefault"></button>
+          <button class="pill" data-filter="ask" data-i18n="askDefault"></button>
         </div>
       </div>
 
       <form class="add-bar" id="add-event-form">
-        <input type="text" id="new-event-name" class="input" placeholder="添加自定义事件名（如 pointerlockchange）" required />
+        <input type="text" id="new-event-name" class="input" data-placeholder="customName" required />
         <select id="new-event-action" class="select small">
-          <option value="block">默认拦截</option>
-          <option value="ask" selected>弹窗询问</option>
-          <option value="allow">默认放行</option>
+          <option value="block" data-i18n="blockDefault"></option>
+          <option value="ask" selected data-i18n="askDefault"></option>
+          <option value="allow" data-i18n="allowDefault"></option>
         </select>
-        <button type="submit" class="btn btn-primary">添加规则</button>
-        <button type="button" id="reset-defaults" class="btn btn-ghost">恢复默认</button>
+        <button type="submit" class="btn btn-primary" data-i18n="addRule"></button>
+        <button type="button" id="reset-defaults" class="btn btn-ghost" data-i18n="reset"></button>
       </form>
 
       <div class="list-box" id="rules-list"></div>
@@ -94,22 +96,22 @@
           type="text"
           id="new-url-input"
           class="input"
-          placeholder="手动预添加精确 URL（如 http://192.168.1.10:8080/admin?tab=1 或 file:///Users/.../test.html）"
+          data-placeholder="newUrl"
           required
         />
         <select id="new-url-mode" class="select small">
-          <option value="intercept" selected>开启拦截</option>
-          <option value="bypass">直接放行</option>
+          <option value="intercept" selected data-i18n="intercept"></option>
+          <option value="bypass" data-i18n="bypass"></option>
         </select>
-        <button type="submit" class="btn btn-primary">添加 URL</button>
+        <button type="submit" class="btn btn-primary" data-i18n="addUrl"></button>
       </form>
 
       <div class="toolbar">
-        <input type="text" id="url-search" class="input" placeholder="筛选已记录 URL（如 192.168、8080、login）…" />
+        <input type="text" id="url-search" class="input" data-placeholder="urlSearch" />
         <div class="filter-pills" id="url-filters">
-          <button class="pill active" data-filter="all">全部</button>
-          <button class="pill" data-filter="intercept">拦截中</button>
-          <button class="pill" data-filter="bypass">已放行</button>
+          <button class="pill active" data-filter="all" data-i18n="all"></button>
+          <button class="pill" data-filter="intercept" data-i18n="intercepting"></button>
+          <button class="pill" data-filter="bypass" data-i18n="bypassed"></button>
         </div>
       </div>
 

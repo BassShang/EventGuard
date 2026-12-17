@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Choose which web event listeners to block, allow or review for each URL."
+  },
+  "actionTitle": {
+    "message": "EventGuard · Event listener controls"
+  }
+}

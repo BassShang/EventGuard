@@ -89,8 +89,8 @@
   }
 
   function getTargetLabel(target) {
-    if (target === window) return 'window (全局窗口)';
-    if (target === document) return 'document (整个文档)';
+    if (target === window) return 'window';
+    if (target === document) return 'document';
     if (typeof ShadowRoot !== 'undefined' && target instanceof ShadowRoot) return '#shadow-root';
     try {
       const tag = (target.tagName || 'node').toLowerCase();
@@ -223,7 +223,7 @@
     const item = blockedLogMap.get(logId);
     if (!item) {
       return {
-        code: '// 该拦截记录已过期或已被清理',
+        sourceError: 'expired',
         fnName: '',
         truncated: false,
         totalLength: 0,
@@ -232,32 +232,33 @@
     }
 
     let rawCode = '';
+    let sourceError;
     let fnName = '';
     if (typeof item.inlineCode === 'string' && item.inlineCode.trim()) {
       rawCode = item.inlineCode.trim();
-      fnName = `HTML 内联 on${item.pubEntry.eventType}`;
+      fnName = `HTML on${item.pubEntry.eventType}`;
     } else if (item.pubEntry.recordId) {
       const ref = recordMap.get(item.pubEntry.recordId);
       const listener = ref?.entry?.listener;
       if (typeof listener === 'function') {
-        fnName = listener.name || '(匿名函数)';
+        fnName = listener.name || '';
         try {
           rawCode = Function.prototype.toString.call(listener);
         } catch {
-          rawCode = '// 无法读取函数源码';
+          sourceError = 'functionError';
         }
       } else if (listener && typeof listener.handleEvent === 'function') {
         fnName = 'handleEvent';
         try {
           rawCode = Function.prototype.toString.call(listener.handleEvent);
         } catch {
-          rawCode = '// 无法读取 handleEvent 源码';
+          sourceError = 'handlerError';
         }
       } else {
-        rawCode = '// 回调引用已被回收或不可读取';
+        sourceError = 'released';
       }
     } else {
-      rawCode = '// 无可用回调源码';
+      sourceError = 'missing';
     }
 
     const totalLength = rawCode.length;
@@ -265,6 +266,7 @@
     const code = truncated ? rawCode.slice(0, MAX_SNIPPET_CHARS) : rawCode;
     return {
       code,
+      sourceError,
       fnName,
       truncated,
       totalLength,
@@ -672,7 +674,7 @@
                 eventType: ev,
                 method: 'inline',
                 targetLabel: getTargetLabel(t),
-                callsite: `HTML on${ev} 属性`,
+                callsite: `HTML on${ev}`,
                 inlineCode: inlineAttr,
               });
             }
@@ -929,7 +931,7 @@
             rect: null,
             isVisible: false,
             targetKind: 'element',
-            targetLabel: '(元素已移除)',
+            targetLabel: null,
           },
           '*'
         );

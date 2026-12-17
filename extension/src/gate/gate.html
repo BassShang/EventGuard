@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EventGuard · 访问前风险门禁</title>
+  <title data-i18n="gateTitle"></title>
   <link rel="stylesheet" href="gate.css" />
+  <link rel="stylesheet" href="../shared/language.css" />
 </head>
 <body>
   <main class="shell">
@@ -13,17 +14,17 @@
         <div class="brand">
           <img src="../../assets/icon-48.png" alt="EventGuard" class="logo" />
           <div>
-            <h1>EventGuard 访问门禁</h1>
-            <p class="subtitle">页面任何脚本尚未加载，请决定是否对此精确 URL 启用事件监听拦截</p>
+            <h1 data-i18n="gateHeading"></h1>
+            <p class="subtitle" data-i18n="gateSubtitle"></p>
           </div>
         </div>
-        <span class="status-pill">已暂挂加载</span>
+        <span class="status-pill" data-i18n="paused"></span>
       </header>
 
       <div class="url-box" id="url-box">
         <div class="url-meta">
-          <span class="url-caption">即将访问的完整 URL</span>
-          <span class="lan-badge hidden" id="lan-badge">局域网地址</span>
+          <span class="url-caption" data-i18n="destination"></span>
+          <span class="lan-badge hidden" id="lan-badge"></span>
         </div>
         <div class="url-display" id="url-display"></div>
       </div>
@@ -32,7 +33,7 @@
 
       <div class="summary-grid">
         <div class="summary-item">
-          <div class="summary-title">开启拦截后默认阻断</div>
+          <div class="summary-title" data-i18n="blockedExamples"></div>
           <div class="summary-tags">
             <code>visibilitychange</code>
             <code>blur</code>
@@ -41,28 +42,29 @@
           </div>
         </div>
         <div class="summary-item">
-          <div class="summary-title">其他敏感事件</div>
-          <p class="summary-desc">先暂扣触发，在目标元素绘制红框并弹出风险提示窗由你逐项决定。</p>
+          <div class="summary-title" data-i18n="otherEvents"></div>
+          <p class="summary-desc" data-i18n="gateHint"></p>
         </div>
       </div>
 
       <label class="remember-row">
-        <input type="checkbox" id="remember-checkbox" checked />
-        <span>记住此精确 URL 的选择（保留端口、路径与查询参数；之后可在设置页随时修改或删除）</span>
+        <input type="checkbox" id="remember-checkbox" disabled />
+        <span data-i18n="rememberUrl"></span>
       </label>
 
       <div class="actions">
-        <button class="btn btn-primary" id="btn-intercept">
-          <span>开启拦截并进入</span>
+        <button class="btn btn-primary" id="btn-intercept" disabled>
+          <span data-i18n="enterIntercept"></span>
         </button>
-        <button class="btn btn-secondary" id="btn-bypass">
-          <span>直接放行进入</span>
+        <button class="btn btn-secondary" id="btn-bypass" disabled>
+          <span data-i18n="enterBypass"></span>
         </button>
       </div>
 
       <footer class="card-footer">
-        <button class="link-btn" id="btn-back">← 返回上一页</button>
-        <button class="link-btn" id="btn-options">打开规则与 URL 设置</button>
+        <button class="link-btn" id="btn-back" data-i18n="back"></button>
+        <button class="link-btn" id="btn-options" data-i18n="openSettings"></button>
+        <button type="button" id="language" class="language"></button>
       </footer>
     </section>
   </main>

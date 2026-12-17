@@ -54,7 +54,7 @@ h1 {
 .toast {
   position: fixed;
   right: 20px;
-  top: 20px;
+  bottom: 20px;
   z-index: 1;
   max-width: min(460px, 90vw);
   padding: 6px 14px;

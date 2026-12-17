@@ -1,3 +1,4 @@
+import '../shared/i18n.js';
 import { normalizeUrl, isFileUrl } from '../shared/url-utils.js';
 import { createStorageClient } from '../shared/storage.js';
 import { SESSION_ALLOW_BASE_ID, buildDynamicRules, buildSessionAllowRule } from './dnr-rules.js';
@@ -74,13 +75,24 @@ export function createController(chromeApi = globalThis.chrome) {
       {
         id: ISOLATED_SCRIPT_ID,
         matches: ['http://*/*', 'https://*/*', 'file:///*'],
-        js: ['src/content/queue-logic.js', 'src/content/overlay-ui.js', 'src/content/frame-bridge.js'],
+        js: [
+          'src/shared/i18n.js',
+          'src/shared/event-text.js',
+          'src/content/queue-logic.js',
+          'src/content/overlay-ui.js',
+          'src/content/frame-bridge.js',
+        ],
         runAt: 'document_start',
         world: 'ISOLATED',
         allFrames: true,
         matchOriginAsFallback: true,
       },
     ];
+    // Older installs persist an isolated script list without the language helpers.
+    const isolated = existing.find((script) => script.id === ISOLATED_SCRIPT_ID);
+    if (isolated && isolated.js?.join() !== scripts[1].js.join()) {
+      await chromeApi.scripting.updateContentScripts([scripts[1]]);
+    }
     const missing = scripts.filter((script) => !existingIds.includes(script.id));
     if (missing.length) await chromeApi.scripting.registerContentScripts(missing);
   }
@@ -88,7 +100,7 @@ export function createController(chromeApi = globalThis.chrome) {
   async function syncGlobalBadge(masterEnabled) {
     if (!chromeApi.action) return;
     if (masterEnabled) {
-      await chromeApi.action.setBadgeText({ text: 'ON' });
+      await chromeApi.action.setBadgeText({ text: '✓' });
       await chromeApi.action.setBadgeBackgroundColor({ color: '#dc2626' });
     } else {
       await chromeApi.action.setBadgeText({ text: '' });
@@ -158,7 +170,7 @@ export function createController(chromeApi = globalThis.chrome) {
         }
       }
       if (failures.length)
-        throw new Error(`无法恢复原配置，请重新加载扩展：${failures.join('，')}`, { cause: error });
+        throw new Error(`Could not restore settings. Reload the extension: ${failures.join(', ')}`, { cause: error });
       throw error;
     }
     await syncGlobalBadge(enabled).catch(console.warn);
@@ -222,7 +234,7 @@ export function createController(chromeApi = globalThis.chrome) {
           const ruleId = SESSION_ALLOW_BASE_ID + tabId;
           await storage.setTabSession(tabId, { normalizedUrl, mode, ruleId });
         } else {
-          return { ok: false, error: '无法确定当前标签页' };
+          return { ok: false, error: 'Cannot determine current tab' };
         }
 
         return { ok: true, redirectUrl: targetUrl, normalizedUrl, mode };
@@ -339,7 +351,7 @@ export function createController(chromeApi = globalThis.chrome) {
               ? `!${pending}`
               : blocked > 0
                 ? String(blocked)
-                : 'ON';
+                : '✓';
           const color = pending > 0 ? '#f59e0b' : '#dc2626';
           await chromeApi.action.setBadgeText({ tabId, text }).catch(() => {});
           await chromeApi.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
@@ -399,6 +411,8 @@ export function createController(chromeApi = globalThis.chrome) {
 
 if (typeof globalThis.chrome !== 'undefined' && globalThis.chrome?.runtime?.id) {
   const controller = createController(globalThis.chrome);
+  const { watch, t } = globalThis.__EventGuardI18n;
+  watch(() => chrome.action.setTitle({ title: t('actionTitle') }).catch(console.error));
 
   globalThis.chrome.runtime.onInstalled.addListener(() => {
     controller.syncAll().catch(console.error);

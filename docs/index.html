@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>EventGuard · 网页能监听什么，由你决定</title>
+    <title>EventGuard · Control web event listeners in Chrome</title>
     <meta
       name="description"
-      content="一款管理网页事件监听的 Chrome 扩展。按网址启用拦截，按事件决定放行、询问或拦截。在线试用 48 条预设规则。"
+      content="Choose which events a page can listen for. Try 48 rules for tab switches, clipboard events, keystrokes and more in this interactive Chrome extension demo."
     />
     <meta name="theme-color" content="#faf9f4" />
+    <link rel="alternate" hreflang="en" href="./index.html" />
+    <link rel="alternate" hreflang="zh-CN" href="./zh.html" />
     <link rel="icon" href="./assets/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/cat.png" />
     <link rel="stylesheet" href="./style.css" />
@@ -21,41 +23,42 @@
         <a class="brand" href="#top"
           ><img src="./assets/cat.png" alt="" width="48" height="48" />EventGuard</a
         >
-        <nav id="nav" aria-label="主要导航">
-          <a href="#demo">交互演示</a>
-          <a href="#features">工作原理</a>
-          <a href="#install">安装指南</a>
-          <a href="#faq">常见问题</a>
+        <nav id="nav" aria-label="Main navigation">
+          <a href="#demo">Playground</a>
+          <a href="#watch">Walkthroughs</a>
+          <a href="#install">Install</a>
+          <a href="#faq">FAQ</a>
         </nav>
-        <a class="button dark compact" href="#install">获取扩展 <span aria-hidden="true">↗</span></a>
-        <button id="menu" aria-label="切换导航" aria-controls="nav" aria-expanded="false">☰</button>
+        <a class="language" lang="zh-CN" href="./zh.html">中文</a>
+        <a class="button dark compact" href="https://github.com/BassShang/EventGuard">GitHub ↗</a>
+        <button id="menu" aria-label="Toggle navigation" aria-controls="nav" aria-expanded="false">☰</button>
       </div>
     </header>
     <main>
       <div class="grid-paper">
         <div class="wrap hero">
           <div class="intro">
-            <div class="eyebrow"><b>v1.0.1</b> Chrome 扩展 <i></i> Manifest V3</div>
+            <div class="eyebrow"><b>v1.0.1</b> Chrome extension <i></i> Manifest V3</div>
             <h1>Event<span>Guard</span></h1>
-            <p class="slogan">网页能监听什么，由你决定。</p>
+            <p class="slogan">Decide what pages can listen for.</p>
             <p class="lede">
-              切换标签、复制或按键，网页都可能察觉。<br />用 48 条预设规则，逐项拦截、询问或放行。
+              Allow copy shortcuts. Block tab visibility listeners. <br />Choose per URL, starting with 48 event rules.
             </p>
             <div class="actions">
               <a href="./EventGuard-v1.0.1.zip" download class="button red"
-                ><span aria-hidden="true">↓</span> 下载扩展</a
+                ><span aria-hidden="true">↓</span> Download ZIP</a
               >
-              <a href="#demo" class="button play"><span aria-hidden="true">▶</span> 体验拦截</a>
+              <a href="#demo" class="button play"><span aria-hidden="true">▶</span> Try a rule</a>
             </div>
           </div>
-          <button class="art" type="button" aria-label="让黑猫演示下一条拦截提示">
+          <button class="art" type="button" aria-label="Show the next blocked event">
             <span class="halftone"></span>
             <span class="bubble" aria-hidden="true">BLOCKED!</span>
             <span class="spark s1" aria-hidden="true">✦</span
             ><span class="spark s2" aria-hidden="true">✦</span>
             <span class="spark s3" aria-hidden="true">✦</span
             ><span class="spark s4" aria-hidden="true">✦</span>
-            <img src="./assets/guardian.svg" width="576" height="448" alt="一只系红围巾的像素黑猫举起盾牌" />
+            <img src="./assets/guardian.svg" width="576" height="448" alt="Pixel cat with a red scarf and shield" />
           </button>
         </div>
       </div>
@@ -70,68 +73,83 @@
       <section class="wrap" id="demo">
         <div class="tag">01 &nbsp; / &nbsp; PLAYGROUND</div>
         <div class="section-head">
-          <h2>拦截实验室<span>.</span></h2>
-          <p>选一个事件，看看默认规则如何处理。<br />演示不会读取你的按键或剪贴板。</p>
+          <h2>Test a listener<span>.</span></h2>
+          <p>Pick an event to see the default rule.<br />This simulation never reads your keystrokes or clipboard.</p>
         </div>
-        <noscript>启用 JavaScript 即可体验 48 条预设规则。</noscript>
+        <noscript>Enable JavaScript to try all 48 rules.</noscript>
         <div class="lab">
           <div class="selector">
-            <div id="choices" role="group" aria-label="常用事件">
-              <button data-event="copy" aria-pressed="true">复制文字 <code>copy</code></button>
+            <div id="choices" role="group" aria-label="Common events">
+              <button data-event="copy" aria-pressed="true">Copy text <code>copy</code></button>
               <button data-event="visibilitychange" aria-pressed="false">
-                切换标签 <code>visibilitychange</code>
+                Switch tabs <code>visibilitychange</code>
               </button>
-              <button data-event="keydown" aria-pressed="false">按下按键 <code>keydown</code></button>
-              <button data-event="click" aria-pressed="false">点击按钮 <code>click</code></button>
+              <button data-event="keydown" aria-pressed="false">Press a key <code>keydown</code></button>
+              <button data-event="click" aria-pressed="false">Click <code>click</code></button>
             </div>
-            <select id="event-picker" aria-label="选择全部预设中的事件">
-              <option disabled value="">查看全部 48 条规则</option>
+            <select id="event-picker" aria-label="Pick a preset event">
+              <option disabled value="">Explore all 48 rules</option>
             </select>
           </div>
           <div class="screen">
             <div class="screen-bar"><span aria-hidden="true">● ● ●</span> example.test / demo</div>
             <div class="scenario">
               <div aria-live="polite" aria-atomic="true">
-                <div class="line"><code id="event-name">copy</code><strong id="state">等待确认</strong></div>
-                <h3 id="request">网页想监听你的复制操作</h3>
-                <p id="explanation">页面可能读取你复制的文字，也可能改写剪贴板内容。</p>
+                <div class="line"><code id="event-name">copy</code><strong id="state">Your call</strong></div>
+                <h3 id="request">A page wants to listen for copies</h3>
+                <p id="explanation">A page can read the selection, stop a copy or change what goes on the clipboard.</p>
               </div>
               <div class="decide" id="decide">
-                <button class="button red compact" value="block">拦截监听</button>
-                <button class="button compact" value="allow">放行监听</button>
+                <button class="button red compact" value="block">Block</button>
+                <button class="button compact" value="allow">Allow</button>
               </div>
-              <button class="reset" id="reset" hidden>↺ 再试一次</button>
+              <button class="reset" id="reset" hidden>↺ Try again</button>
             </div>
           </div>
         </div>
       </section>
 
+      <section class="wrap" id="watch">
+        <div class="tag">02 &nbsp; / &nbsp; WALKTHROUGHS</div>
+        <h2>From setup to first block<span>.</span></h2>
+        <div class="films">
+          <figure>
+            <a href="./assets/install.gif"><img loading="lazy" src="./assets/install.png" width="960" height="640" alt="Unzip, enable Developer mode, load the folder and switch on EventGuard" /></a>
+            <figcaption>Install the extension</figcaption>
+          </figure>
+          <figure>
+            <a href="./assets/usage.gif"><img loading="lazy" src="./assets/usage.png" width="960" height="640" alt="Intercept a test URL, inspect the highlighted target and block one copy listener" /></a>
+            <figcaption>Block a copy listener</figcaption>
+          </figure>
+        </div>
+        <p>Setup combines Chrome screenshots with an illustrated extraction step. The local test simulates a copy without touching the clipboard. Select a frame to open the full GIF.</p>
+      </section>
       <div class="band">
         <section class="wrap" id="features">
-          <div class="tag">02 &nbsp; / &nbsp; HOW IT WORKS</div>
-          <h2>三步管理监听<span>.</span></h2>
+          <div class="tag">03 &nbsp; / &nbsp; HOW IT WORKS</div>
+          <h2>One decision at a time<span>.</span></h2>
           <div class="columns">
             <article>
               <code>01 / URL</code>
-              <h3>先选网址</h3>
+              <h3>Choose a URL</h3>
               <p>
-                开启总开关后，首次访问普通 HTTP(S)
-                网页时，门禁会让你选拦截或放行。路径和查询参数不同，可以分别记住。
+                Turn on EventGuard. On a new HTTP(S) page, choose to intercept listeners or bypass the page.
+                You can save different choices for different paths and queries.
               </p>
             </article>
             <article>
               <code>02 / RULES</code>
-              <h3>再看事件</h3>
+              <h3>Check the rule</h3>
               <p>
-                默认拦截 6 类监听，询问 14 类，放行 28
-                类。例如窗口失焦默认拦截，输入框失焦照常工作。你也可以添加规则。
+                The presets block 6 events, ask about 14 and allow 28.
+                Window blur is blocked, but fields still get blur events. Add your own rules in settings.
               </p>
             </article>
             <article>
               <code>03 / ACTION</code>
-              <h3>看清目标再决定</h3>
+              <h3>Inspect the target</h3>
               <p>
-                浮窗显示事件名和来源，红框标出目标。可以只处理这次请求，也可以对当前网址或所有网址记住决定。
+                The prompt shows the event and source. A red outline marks the target. Decide for this group of requests, remember it for the URL or apply it globally.
               </p>
             </article>
           </div>
@@ -140,29 +158,29 @@
 
       <section class="wrap install" id="install">
         <div>
-          <div class="tag">03 &nbsp; / &nbsp; INSTALL</div>
-          <h2>让黑猫上岗<span>.</span></h2>
-          <p>桌面版 Chrome · 手动加载 · 测试版</p>
+          <div class="tag">04 &nbsp; / &nbsp; INSTALL</div>
+          <h2>Put the cat on duty<span>.</span></h2>
+          <p>Desktop Chrome · Manual install · Beta</p>
           <a href="./EventGuard-v1.0.1.zip" download class="button red"
-            ><span aria-hidden="true">↓</span> 下载 ZIP <small>v1.0.1</small></a
+            ><span aria-hidden="true">↓</span> Download ZIP <small>v1.0.1</small></a
           >
         </div>
         <ol>
           <li>
-            <h3>下载并解压</h3>
-            <p>保留解压后的文件夹，确认里面有 <code>manifest.json</code>。</p>
+            <h3>Download and unzip</h3>
+            <p>Keep the extracted folder. It should directly contain <code>manifest.json</code>.</p>
           </li>
           <li>
-            <h3>打开扩展程序管理页</h3>
-            <p>将下面的地址粘贴到 Chrome 地址栏，打开「开发者模式」。</p>
+            <h3>Open Chrome’s extension manager</h3>
+            <p>Paste this address into Chrome and turn on Developer mode.</p>
             <div class="address">
-              <code>chrome://extensions</code><button id="copy-address" aria-live="polite">复制地址</button>
+              <code>chrome://extensions</code><button id="copy-address" aria-live="polite">Copy address</button>
             </div>
           </li>
           <li>
-            <h3>加载扩展并开启防护</h3>
+            <h3>Load the folder and switch it on</h3>
             <p>
-              点击「加载已解压的扩展程序」，选择刚才的文件夹。点击工具栏里的黑猫，打开总开关，再访问要测试的网页。
+              Click Load unpacked and select that folder. Open the black cat in the Extensions menu, turn on the master switch, then visit a test page.
             </p>
           </li>
         </ol>
@@ -171,40 +189,44 @@
       <div class="band">
         <section class="wrap faq" id="faq">
           <div>
-            <div class="tag">04 &nbsp; / &nbsp; FAQ</div>
-            <h2>常见问题<span>.</span></h2>
+            <div class="tag">05 &nbsp; / &nbsp; FAQ</div>
+            <h2>Common questions<span>.</span></h2>
           </div>
           <div>
             <details>
-              <summary>为什么需要访问所有网站？</summary>
+              <summary>How do I switch the extension language?</summary>
+              <p>EventGuard starts in Chinese if Chrome uses Chinese, otherwise English. Select 中文 or English in the popup, gate or settings. Open prompts update too. This choice stays on your device, separately from the website language.</p>
+            </details>
+            <details>
+              <summary>Why access all sites?</summary>
               <p>
-                扩展需要在获准的页面中尽早处理事件监听，并在导航时识别网址。它申请了所有网址的访问权限。建议先在独立的浏览器配置中试用，确认权限范围符合你的需要。
+                EventGuard requests broad access to identify URLs during navigation and handle listeners early on permitted pages. Try it in a separate Chrome profile first.
               </p>
             </details>
             <details>
-              <summary>记住网址会保存哪些信息？</summary>
+              <summary>What does a saved URL include?</summary>
               <p>
-                规则和记住的网址保存在浏览器扩展的本地存储中。网址保留路径、非默认端口和查询参数，忽略 #
-                后的片段。链接中含有临时凭证时，请取消勾选「记住」。可在设置中删除记录。
+                Rules and URLs stay in local extension storage. URLs include non-default ports, paths and query strings but omit
+                the fragment after #. Uncheck Remember for sensitive links. Remove saved entries in settings.
               </p>
             </details>
             <details>
-              <summary>网页按钮失灵怎么办？</summary>
+              <summary>What if a button stops working?</summary>
               <p>
-                正常的快捷键、编辑器和表单也会用到事件监听。点击黑猫，切换当前网址为放行并刷新。需要时可以在设置中单独调整事件规则。
+                Forms, editors and keyboard shortcuts use listeners too. Open the cat, bypass the current URL and reload. You can also adjust individual event rules in settings.
               </p>
             </details>
             <details>
-              <summary>修改设置后需要刷新吗？</summary>
+              <summary>When should I reload?</summary>
               <p>
-                切回拦截后，新注册的监听会立即按规则处理。放行期间已有的监听需要刷新后才能接管。浏览器刚启动时打开的网页也可能错过扩展加载。若工具栏显示「待刷新」，请先保存网页上的工作，再点击刷新。
+                Switching back to interception covers new registrations immediately. Older listeners from bypass mode need a reload. The first tab at startup can also load before the extension. If the popup says Reload needed, save your work first.
               </p>
             </details>
             <details>
-              <summary>哪些页面和行为不在覆盖范围内？</summary>
+              <summary>What’s outside the scope of EventGuard?</summary>
               <p>
-                网址门禁主要处理顶层 HTTP(S) GET
-                导航。浏览器内部页、提交表单、单页应用内部跳转等情况可能不同。扩展只能处理一部分网页事件监听，无法阻止所有追踪或网络请求。
+                The gate mainly covers top-level HTTP(S) GET requests.
+                Browser pages, form submissions and in-app route changes may skip it. EventGuard controls some event listeners, not all tracking or network requests.
               </p>
             </details>
           </div>
@@ -213,7 +235,8 @@
     </main>
     <footer class="wrap">
       <a class="brand" href="#top"><img src="./assets/cat.png" width="40" height="40" alt="" />EventGuard</a
-      ><a href="#top">回到顶部 ↑</a>
+      ><a href="https://github.com/BassShang/EventGuard">GitHub ↗</a>
+      <a href="#top">Back to top ↑</a>
     </footer>
   </body>
 </html>

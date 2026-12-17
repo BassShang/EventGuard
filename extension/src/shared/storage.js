@@ -22,7 +22,7 @@ export function createStorageClient(chromeStorageApi = globalThis.chrome?.storag
       try {
         await undo?.();
       } catch (rollback) {
-        throw new Error(`保存失败且无法恢复浏览器规则，请重新加载扩展：${rollback.message}`, {
+        throw new Error(`Could not restore browser rules after save failed. Reload the extension: ${rollback.message}`, {
           cause: error,
         });
       }

@@ -4,288 +4,480 @@ const eventCatalog = [
     "name": "visibilitychange",
     "action": "block",
     "label": "标签页可见性变化",
-    "risk": "检测你是否切换到其他标签页或最小化浏览器窗口，常用于监控专注度或暂停页面。"
+    "risk": "检测你是否切换到其他标签页或最小化浏览器窗口，常用于监控专注度或暂停页面。",
+    "en": {
+      "label": "Tab visibility",
+      "risk": "A page can tell when you switch tabs or minimize the window, for example to pause a video."
+    }
   },
   {
     "name": "webkitvisibilitychange",
     "action": "block",
     "label": "标签页可见性变化（旧版）",
-    "risk": "与 visibilitychange 相同，用于探测你是否离开当前标签页。"
+    "risk": "与 visibilitychange 相同，用于探测你是否离开当前标签页。",
+    "en": {
+      "label": "Tab visibility (legacy)",
+      "risk": "Older pages use this to detect when a tab becomes hidden."
+    }
   },
   {
     "name": "blur",
     "action": "block",
     "label": "窗口/元素失焦",
-    "risk": "监听窗口失去焦点（切换到其他软件或弹窗），常被用来追踪切屏行为。"
+    "risk": "监听窗口失去焦点（切换到其他软件或弹窗），常被用来追踪切屏行为。",
+    "en": {
+      "label": "Loss of focus",
+      "risk": "A page can detect when its window loses focus, for example when you switch apps."
+    }
   },
   {
     "name": "beforeunload",
     "action": "block",
     "label": "关闭/离开页面前",
-    "risk": "在你关闭标签页或跳转前触发，常用于弹出“确认离开”挽留框或上报离页数据。"
+    "risk": "在你关闭标签页或跳转前触发，常用于弹出“确认离开”挽留框或上报离页数据。",
+    "en": {
+      "label": "Before leaving",
+      "risk": "Pages may warn about unsaved changes or record when you leave."
+    }
   },
   {
     "name": "pagehide",
     "action": "block",
     "label": "页面隐藏/卸载",
-    "risk": "在页面被关闭、切走或进入缓存时触发，常用于静默发送离页埋点请求。"
+    "risk": "在页面被关闭、切走或进入缓存时触发，常用于静默发送离页埋点请求。",
+    "en": {
+      "label": "Page hidden",
+      "risk": "A page may send analytics as you navigate away or it enters the back/forward cache."
+    }
   },
   {
     "name": "unload",
     "action": "block",
     "label": "页面卸载",
-    "risk": "在关闭或离开页面时执行回调，常用于上报停留时长与离开轨迹。"
+    "risk": "在关闭或离开页面时执行回调，常用于上报停留时长与离开轨迹。",
+    "en": {
+      "label": "Page unload",
+      "risk": "Some pages try to report time spent on the page as it closes."
+    }
   },
   {
     "name": "scroll",
     "action": "allow",
     "label": "页面滚动",
-    "risk": "常规滚动交互监听。"
+    "risk": "常规滚动交互监听。",
+    "en": {
+      "label": "Scroll",
+      "risk": "A page can respond as you scroll."
+    }
   },
   {
     "name": "scrollend",
     "action": "allow",
     "label": "滚动结束",
-    "risk": "常规滚动结束回调。"
+    "risk": "常规滚动结束回调。",
+    "en": {
+      "label": "Scrolling ends",
+      "risk": "A page can respond when scrolling stops."
+    }
   },
   {
     "name": "resize",
     "action": "allow",
     "label": "窗口尺寸变化",
-    "risk": "常规布局适配监听（也可能用于探测打开开发者工具）。"
+    "risk": "常规布局适配监听（也可能用于探测打开开发者工具）。",
+    "en": {
+      "label": "Window resize",
+      "risk": "A page can adjust its layout or infer changes to the browser window."
+    }
   },
   {
     "name": "wheel",
     "action": "allow",
     "label": "滚轮滚动",
-    "risk": "常规滚轮缩放或滚动交互。"
+    "risk": "常规滚轮缩放或滚动交互。",
+    "en": {
+      "label": "Mouse wheel",
+      "risk": "A page can respond to scrolling or zoom gestures."
+    }
   },
   {
     "name": "load",
     "action": "allow",
     "label": "资源加载完成",
-    "risk": "页面或资源加载完成通知。"
+    "risk": "页面或资源加载完成通知。",
+    "en": {
+      "label": "Load complete",
+      "risk": "A page can tell when a resource finishes loading."
+    }
   },
   {
     "name": "DOMContentLoaded",
     "action": "allow",
     "label": "DOM 解析完成",
-    "risk": "页面基础结构加载完成初始化回调。"
+    "risk": "页面基础结构加载完成初始化回调。",
+    "en": {
+      "label": "DOM ready",
+      "risk": "Scripts can initialize when the document has been parsed."
+    }
   },
   {
     "name": "readystatechange",
     "action": "allow",
     "label": "文档状态变化",
-    "risk": "文档加载阶段变化通知。"
+    "risk": "文档加载阶段变化通知。",
+    "en": {
+      "label": "Loading state",
+      "risk": "A page can follow changes to the document’s loading state."
+    }
   },
   {
     "name": "transitionend",
     "action": "allow",
     "label": "CSS 过渡结束",
-    "risk": "动画过渡结束回调。"
+    "risk": "动画过渡结束回调。",
+    "en": {
+      "label": "Transition ends",
+      "risk": "A page can respond when a CSS transition ends."
+    }
   },
   {
     "name": "transitionstart",
     "action": "allow",
     "label": "CSS 过渡开始",
-    "risk": "动画过渡开始回调。"
+    "risk": "动画过渡开始回调。",
+    "en": {
+      "label": "Transition starts",
+      "risk": "A page can respond when a CSS transition begins."
+    }
   },
   {
     "name": "animationend",
     "action": "allow",
     "label": "CSS 动画结束",
-    "risk": "动画结束回调。"
+    "risk": "动画结束回调。",
+    "en": {
+      "label": "Animation ends",
+      "risk": "A page can respond when a CSS animation ends."
+    }
   },
   {
     "name": "animationstart",
     "action": "allow",
     "label": "CSS 动画开始",
-    "risk": "动画开始回调。"
+    "risk": "动画开始回调。",
+    "en": {
+      "label": "Animation starts",
+      "risk": "A page can respond when a CSS animation begins."
+    }
   },
   {
     "name": "pointermove",
     "action": "allow",
     "label": "指针移动",
-    "risk": "常规指针追踪（高频）。"
+    "risk": "常规指针追踪（高频）。",
+    "en": {
+      "label": "Pointer moves",
+      "risk": "A page can track a mouse, stylus or touch point as it moves."
+    }
   },
   {
     "name": "mousemove",
     "action": "allow",
     "label": "鼠标移动",
-    "risk": "常规鼠标轨迹交互（高频）。"
+    "risk": "常规鼠标轨迹交互（高频）。",
+    "en": {
+      "label": "Mouse moves",
+      "risk": "A page can track the cursor’s path."
+    }
   },
   {
     "name": "mouseover",
     "action": "allow",
     "label": "鼠标移入",
-    "risk": "悬停样式与提示交互。"
+    "risk": "悬停样式与提示交互。",
+    "en": {
+      "label": "Mouse over",
+      "risk": "A page can show a tooltip when the cursor moves over an element."
+    }
   },
   {
     "name": "mouseout",
     "action": "allow",
     "label": "鼠标移出元素",
-    "risk": "悬停结束交互。"
+    "risk": "悬停结束交互。",
+    "en": {
+      "label": "Mouse out",
+      "risk": "A page can detect when the cursor moves off an element."
+    }
   },
   {
     "name": "mouseenter",
     "action": "allow",
     "label": "鼠标进入元素",
-    "risk": "悬停进入交互。"
+    "risk": "悬停进入交互。",
+    "en": {
+      "label": "Mouse enters",
+      "risk": "A page can detect when the cursor enters an element."
+    }
   },
   {
     "name": "focus",
     "action": "allow",
     "label": "获得焦点",
-    "risk": "输入框或窗口获得焦点通知。"
+    "risk": "输入框或窗口获得焦点通知。",
+    "en": {
+      "label": "Focus",
+      "risk": "A page can detect when a window or form field gains focus."
+    }
   },
   {
     "name": "focusin",
     "action": "allow",
     "label": "焦点进入（冒泡）",
-    "risk": "子元素获得焦点通知。"
+    "risk": "子元素获得焦点通知。",
+    "en": {
+      "label": "Focus enters",
+      "risk": "A parent element can detect focus moving into a child."
+    }
   },
   {
     "name": "input",
     "action": "allow",
     "label": "表单输入",
-    "risk": "表单控件实时输入内容变化。"
+    "risk": "表单控件实时输入内容变化。",
+    "en": {
+      "label": "Input",
+      "risk": "A page can read changes to a form field as you type."
+    }
   },
   {
     "name": "change",
     "action": "allow",
     "label": "表单值变更",
-    "risk": "表单控件值确认变更。"
+    "risk": "表单控件值确认变更。",
+    "en": {
+      "label": "Value changed",
+      "risk": "A page can respond when you commit a change to a form field."
+    }
   },
   {
     "name": "click",
     "action": "allow",
     "label": "鼠标点击",
-    "risk": "常规按钮或链接点击交互。"
+    "risk": "常规按钮或链接点击交互。",
+    "en": {
+      "label": "Click",
+      "risk": "A button or link can respond to activation."
+    }
   },
   {
     "name": "mousedown",
     "action": "allow",
     "label": "鼠标按下",
-    "risk": "常规按下交互。"
+    "risk": "常规按下交互。",
+    "en": {
+      "label": "Mouse button down",
+      "risk": "A page can detect a mouse button press."
+    }
   },
   {
     "name": "mouseup",
     "action": "allow",
     "label": "鼠标松开",
-    "risk": "常规松开交互。"
+    "risk": "常规松开交互。",
+    "en": {
+      "label": "Mouse button up",
+      "risk": "A page can detect a mouse button release."
+    }
   },
   {
     "name": "pointerdown",
     "action": "allow",
     "label": "指针按下",
-    "risk": "常规指针按下交互。"
+    "risk": "常规指针按下交互。",
+    "en": {
+      "label": "Pointer down",
+      "risk": "A page can detect the start of a pointer interaction."
+    }
   },
   {
     "name": "pointerup",
     "action": "allow",
     "label": "指针松开",
-    "risk": "常规指针松开交互。"
+    "risk": "常规指针松开交互。",
+    "en": {
+      "label": "Pointer up",
+      "risk": "A page can detect a pointer release."
+    }
   },
   {
     "name": "touchstart",
     "action": "allow",
     "label": "触控开始",
-    "risk": "常规触控交互。"
+    "risk": "常规触控交互。",
+    "en": {
+      "label": "Touch starts",
+      "risk": "A page can detect contact with a touchscreen."
+    }
   },
   {
     "name": "touchmove",
     "action": "allow",
     "label": "触控移动",
-    "risk": "常规触控滑动交互。"
+    "risk": "常规触控滑动交互。",
+    "en": {
+      "label": "Touch moves",
+      "risk": "A page can follow a swipe across a touchscreen."
+    }
   },
   {
     "name": "touchend",
     "action": "allow",
     "label": "触控结束",
-    "risk": "常规触控结束交互。"
+    "risk": "常规触控结束交互。",
+    "en": {
+      "label": "Touch ends",
+      "risk": "A page can detect when you lift a finger."
+    }
   },
   {
     "name": "copy",
     "action": "ask",
     "label": "复制内容",
-    "risk": "监听你的复制动作，可能读取、记录、阻止复制，或向剪贴板注入额外内容。"
+    "risk": "监听你的复制动作，可能读取、记录、阻止复制，或向剪贴板注入额外内容。",
+    "en": {
+      "label": "Copy",
+      "risk": "A page can read the selection, stop a copy or change what goes on the clipboard."
+    }
   },
   {
     "name": "cut",
     "action": "ask",
     "label": "剪切内容",
-    "risk": "监听你的剪切动作，可能记录或拦截你剪切的文本。"
+    "risk": "监听你的剪切动作，可能记录或拦截你剪切的文本。",
+    "en": {
+      "label": "Cut",
+      "risk": "A page can record or cancel a cut operation."
+    }
   },
   {
     "name": "paste",
     "action": "ask",
     "label": "粘贴内容",
-    "risk": "监听你的粘贴动作，可能探测你从外部粘贴进页面的内容或阻止粘贴。"
+    "risk": "监听你的粘贴动作，可能探测你从外部粘贴进页面的内容或阻止粘贴。",
+    "en": {
+      "label": "Paste",
+      "risk": "A page can inspect or block content you paste into it."
+    }
   },
   {
     "name": "contextmenu",
     "action": "ask",
     "label": "右键菜单",
-    "risk": "监听或屏蔽浏览器右键菜单，常用于禁止检查元素、另存为或复制。"
+    "risk": "监听或屏蔽浏览器右键菜单，常用于禁止检查元素、另存为或复制。",
+    "en": {
+      "label": "Context menu",
+      "risk": "A site can replace the browser’s right-click menu or prevent it from opening."
+    }
   },
   {
     "name": "mouseleave",
     "action": "ask",
     "label": "鼠标移出区域",
-    "risk": "监测鼠标指针是否移出页面或特定区域，常用于探测离开意图或触发挽留弹窗。"
+    "risk": "监测鼠标指针是否移出页面或特定区域，常用于探测离开意图或触发挽留弹窗。",
+    "en": {
+      "label": "Mouse leaves",
+      "risk": "A site can detect when the cursor leaves an area and show an exit prompt."
+    }
   },
   {
     "name": "keydown",
     "action": "ask",
     "label": "键盘按下",
-    "risk": "监听键盘按键，可能记录输入习惯、捕获快捷键（如 F12 / Ctrl+C / 截屏键）。"
+    "risk": "监听键盘按键，可能记录输入习惯、捕获快捷键（如 F12 / Ctrl+C / 截屏键）。",
+    "en": {
+      "label": "Key down",
+      "risk": "A page can detect keys as you press them and intercept some shortcuts."
+    }
   },
   {
     "name": "keyup",
     "action": "ask",
     "label": "键盘抬起",
-    "risk": "监听按键释放时机，可能用于键盘记录或行为指纹分析。"
+    "risk": "监听按键释放时机，可能用于键盘记录或行为指纹分析。",
+    "en": {
+      "label": "Key up",
+      "risk": "A page can measure when you release keys and infer typing patterns."
+    }
   },
   {
     "name": "keypress",
     "action": "ask",
     "label": "字符按键（旧版）",
-    "risk": "监听字符输入事件，可能捕获你的敲击内容。"
+    "risk": "监听字符输入事件，可能捕获你的敲击内容。",
+    "en": {
+      "label": "Key press (legacy)",
+      "risk": "Older pages use this to detect typed characters."
+    }
   },
   {
     "name": "fullscreenchange",
     "action": "ask",
     "label": "全屏状态变化",
-    "risk": "监测你是否退出或进入全屏模式，常用于强约束页面检测退出全屏。"
+    "risk": "监测你是否退出或进入全屏模式，常用于强约束页面检测退出全屏。",
+    "en": {
+      "label": "Full screen",
+      "risk": "A page can tell when you enter or leave full screen."
+    }
   },
   {
     "name": "selectionchange",
     "action": "ask",
     "label": "文本选中变化",
-    "risk": "实时追踪你在页面上划选了哪些文字。"
+    "risk": "实时追踪你在页面上划选了哪些文字。",
+    "en": {
+      "label": "Selection changed",
+      "risk": "A page can follow changes to the text you select."
+    }
   },
   {
     "name": "devicemotion",
     "action": "ask",
     "label": "设备加速度传感器",
-    "risk": "读取设备移动与加速度数据，可能用于设备指纹或姿态追踪。"
+    "risk": "读取设备移动与加速度数据，可能用于设备指纹或姿态追踪。",
+    "en": {
+      "label": "Device motion",
+      "risk": "Motion and acceleration readings can help identify a device."
+    }
   },
   {
     "name": "deviceorientation",
     "action": "ask",
     "label": "设备方向传感器",
-    "risk": "读取设备倾斜与朝向数据，可能用于设备指纹识别。"
+    "risk": "读取设备倾斜与朝向数据，可能用于设备指纹识别。",
+    "en": {
+      "label": "Device orientation",
+      "risk": "Tilt and orientation readings can help identify a device."
+    }
   },
   {
     "name": "storage",
     "action": "ask",
     "label": "跨标签本地存储变化",
-    "risk": "监听同源其他标签页修改 localStorage，可用于跨标签协同或探测多开窗口。"
+    "risk": "监听同源其他标签页修改 localStorage，可用于跨标签协同或探测多开窗口。",
+    "en": {
+      "label": "Storage changes",
+      "risk": "Tabs from the same origin can detect changes to shared local storage."
+    }
   },
   {
     "name": "popstate",
     "action": "ask",
     "label": "浏览器前进/后退",
-    "risk": "监听你点击浏览器返回或前进按钮，可能用于拦截返回操作。"
+    "risk": "监听你点击浏览器返回或前进按钮，可能用于拦截返回操作。",
+    "en": {
+      "label": "History navigation",
+      "risk": "A page can respond to back and forward navigation."
+    }
   }
 ];

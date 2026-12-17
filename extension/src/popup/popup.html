@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EventGuard</title>
   <link rel="stylesheet" href="popup.css" />
+  <link rel="stylesheet" href="../shared/language.css" />
 </head>
 <body>
   <div class="popup">
@@ -13,11 +14,11 @@
         <img src="../../assets/icon-48.png" alt="EventGuard" class="logo" />
         <div>
           <h1>EventGuard</h1>
-          <span class="state-sub" id="master-label">未开启全局防护</span>
+          <span class="state-sub" id="master-label"></span>
         </div>
       </div>
-      <label class="switch" title="开启/关闭全局拦截与门禁">
-        <input type="checkbox" id="master-toggle" />
+      <label class="switch" data-title="toggle">
+        <input type="checkbox" id="master-toggle" aria-labelledby="master-label" />
         <span class="slider"></span>
       </label>
     </header>
@@ -25,26 +26,26 @@
     <p id="save-error" role="alert" hidden></p>
     <section class="panel" id="page-panel">
       <div class="panel-top">
-        <span class="panel-label">当前精确 URL</span>
+        <span class="panel-label" data-i18n="currentUrl"></span>
         <div class="badges">
-          <span class="badge badge-lan hidden" id="lan-badge">局域网</span>
-          <span class="badge" id="status-badge">未介入</span>
+          <span class="badge badge-lan hidden" id="lan-badge"></span>
+          <span class="badge" id="status-badge"></span>
         </div>
       </div>
-      <div class="url-text" id="url-text">正在读取当前标签页…</div>
+      <div class="url-text" id="url-text" data-i18n="readingTab"></div>
 
       <div class="stats-row">
         <div class="stat">
           <span class="stat-val c-red" id="stat-blocked">0</span>
-          <span class="stat-name">已拦截</span>
+          <span class="stat-name" data-i18n="blocked"></span>
         </div>
         <div class="stat">
           <span class="stat-val c-green" id="stat-allowed">0</span>
-          <span class="stat-name">已放行</span>
+          <span class="stat-name" data-i18n="allowed"></span>
         </div>
         <div class="stat">
           <span class="stat-val c-amber" id="stat-pending">0</span>
-          <span class="stat-name">待确认</span>
+          <span class="stat-name" data-i18n="pending"></span>
         </div>
       </div>
 
@@ -55,7 +56,7 @@
       <button class="log-toggle" id="log-toggle" type="button">
         <span class="log-toggle-title">
           <span class="log-dot"></span>
-          <span>实时拦截记录（仅拦截项）</span>
+          <span data-i18n="logs"></span>
         </span>
         <span class="log-toggle-right">
           <span class="log-count" id="log-count">0</span>
@@ -64,11 +65,11 @@
       </button>
       <div class="log-body hidden" id="log-body">
         <div class="log-bar">
-          <span class="log-hint">点击任意条目查看被拦截的代码片段</span>
-          <select class="log-limit" id="log-limit" title="展示最近条数">
-            <option value="10">前 10 条</option>
-            <option value="20" selected>前 20 条</option>
-            <option value="50">前 50 条</option>
+          <span class="log-hint" data-i18n="logHint"></span>
+          <select class="log-limit" id="log-limit" data-title="limit">
+            <option value="10" data-i18n="top10"></option>
+            <option value="20" selected data-i18n="top20"></option>
+            <option value="50" data-i18n="top50"></option>
           </select>
         </div>
         <div class="log-list" id="log-list"></div>
@@ -76,7 +77,8 @@
     </section>
 
     <footer class="footer">
-      <button class="footer-btn" id="open-options">事件规则与 URL 设置 →</button>
+      <button class="footer-btn" id="open-options" data-i18n="settings"></button>
+      <button type="button" id="language" class="language"></button>
     </footer>
   </div>
   <script type="module" src="popup.js"></script>

@@ -7,13 +7,16 @@ import { createDefaultSettings, getEventInfo } from '../extension/src/shared/eve
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const { version } = JSON.parse(readFileSync('extension/manifest.json'));
 const archive = 'EventGuard-v' + version + '.zip';
-const html = readFileSync('docs/index.html', 'utf8');
-if (!html.includes(archive)) throw Error('请更新主页的版本号和下载链接');
+for (const page of ['index.html', 'zh.html']) {
+  const html = readFileSync('docs/' + page, 'utf8');
+  if (!html.includes(archive)) throw Error('Update version and download links in ' + page);
+}
 
 const { eventRules } = createDefaultSettings();
 const catalog = Object.entries(eventRules).map(([name, action]) => {
   const { label, risk } = getEventInfo(name);
-  return { name, action, label, risk };
+  const english = getEventInfo(name, 'en');
+  return { name, action, label, risk, en: { label: english.label, risk: english.risk } };
 });
 writeFileSync(
   'docs/catalog.js',
@@ -24,7 +27,7 @@ writeFileSync(
 const files = [
   'manifest.json',
   ...readdirSync('extension', { recursive: true })
-    .filter((path) => /^(src|assets)\/(?!.*\/\.)[^.].*\.(js|css|html|png)$/.test(path))
+    .filter((path) => /^_locales\/(en|zh_CN)\/messages\.json$/.test(path) || /^(src|assets)\/(?!.*\/\.)[^.].*\.(js|css|html|png)$/.test(path))
     .sort(),
 ];
 const tmp = mkdtempSync(process.cwd() + '/docs/.pack-');

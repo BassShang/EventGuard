@@ -77,7 +77,7 @@
           frameOrigin: first.frameOrigin,
           method: first.method,
           targetKind: first.targetKind,
-          targetLabel: `${first.targetLabel} 等 ${allTargets.size} 个元素`,
+          targetLabel: first.targetLabel,
           targetKey: first.targetKey,
           rect: first.rect,
           isVisible: first.isVisible,
@@ -104,7 +104,7 @@
         frameOrigin: c.frameOrigin,
         method: c.method,
         targetKind: c.targetKind,
-        targetLabel: c.isGroup ? `${c.eventType} · ${c.targetCount} 个元素` : c.targetLabel,
+        targetLabel: c.targetLabel,
         targetKey: c.targetKey,
         rect: c.rect,
         isVisible: c.isVisible,
@@ -181,6 +181,9 @@
         card.frameId = first.frameId;
         card.frameOrigin = first.frameOrigin || '';
         card.targetKey = first.targetKey;
+        card.targetLabel = first.targetLabel || '<element>';
+        card.rect = first.rect || null;
+        card.isVisible = Boolean(first.isVisible);
         card.callsite = first.callsite || '';
         card.method = first.method || 'addEventListener';
         card.targetKind = first.targetKind || 'element';
