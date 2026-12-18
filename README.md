@@ -1,4 +1,4 @@
-**English** · [简体中文](README.zh-CN.md)　|　**[Homepage ↗](https://bassshang.github.io/EventGuard/)** · [Try the playground](https://bassshang.github.io/EventGuard/#demo) · [Watch the demos](https://bassshang.github.io/EventGuard/#watch)
+**English** · [简体中文](README.zh-CN.md)　|　**[Homepage ↗](https://bassshang.github.io/EventGuard/)** · [Live interception test](https://bassshang.github.io/EventGuard/test.html) · [Watch the demos](https://bassshang.github.io/EventGuard/#watch)
 
 [![EventGuard — Decide what pages can listen for](preview.png)](https://bassshang.github.io/EventGuard/)
 
@@ -34,7 +34,9 @@ Control **JavaScript event listeners** in desktop Chrome, one URL at a time. Let
 | Ask | 14 | Copy, paste, context menu, key presses |
 | Allow | 28 | Clicks, typing into a field, scrolling, resizing |
 
-Field blur is allowed by default. Unlisted events default to Ask. [Browse all rules](extension/src/shared/event-catalog.js) or [try them online](https://bassshang.github.io/EventGuard/#demo) without installing anything.
+Field blur is allowed by default. Unlisted events default to Ask. [Browse all rules](extension/src/shared/event-catalog.js) or [preview the defaults](https://bassshang.github.io/EventGuard/#demo) without installing anything.
+
+After installation, open the [live test](https://bassshang.github.io/EventGuard/test.html) in intercept mode and choose bypass for the comparison tab. Switch tabs, paste harmless text and use **Reload and measure** on each page. Compare callback counts, not just zeros: Chrome may skip some events even on bypass. When the v1.0.1 ZIP asks about paste, choose Block listener on the intercept page.
 
 ## Install
 
@@ -66,6 +68,6 @@ npm run test:known
 npm run build
 ```
 
-The build refreshes `docs/catalog.js` from the extension presets and creates the versioned extension ZIP in `docs/`. Serve `docs/` as a static root or open `docs/index.html` directly. The [browser fixture](tests/lab/) tests the real extension, independently of the homepage simulation.
+The build refreshes `docs/catalog.js` from the extension presets and creates the versioned extension ZIP in `docs/`. Serve `docs/` as a static root or open `docs/index.html` directly. The [browser fixture](tests/lab/) is separate from the public live test.
 
-For browser tests (including language switching), run `npm ci`, set `CHROME_PATH` to Chrome for Testing, then run `npm run test:browser`. Alternatively, run `npx playwright-core install chromium` and omit `CHROME_PATH`. Run `npm run test:site` to test the bilingual homepage. The extension suite uses loopback and a temporary profile, including a full restart. Use `EG_COLD_START=1 npm run test:browser` to exercise opening a tab immediately after restart.
+For browser tests (including language switching), run `npm ci`, set `CHROME_PATH` to Chrome for Testing, then run `npm run test:browser`. Alternatively, run `npx playwright-core install chromium` and omit `CHROME_PATH`. Run `npm run test:site` to test the bilingual homepage and live test pages. The extension suite uses loopback and a temporary profile, including a full restart. Use `EG_COLD_START=1 npm run test:browser` to exercise opening a tab immediately after restart.

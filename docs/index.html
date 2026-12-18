@@ -6,7 +6,7 @@
     <title>EventGuard · Control web event listeners in Chrome</title>
     <meta
       name="description"
-      content="Choose which events a page can listen for. Try 48 rules for tab switches, clipboard events, keystrokes and more in this interactive Chrome extension demo."
+      content="Choose which events a page can listen for. Explore 48 presets and test real event listeners with the Chrome extension."
     />
     <meta name="theme-color" content="#faf9f4" />
     <link rel="alternate" hreflang="en" href="./index.html" />
@@ -24,7 +24,7 @@
           ><img src="./assets/cat.png" alt="" width="48" height="48" />EventGuard</a
         >
         <nav id="nav" aria-label="Main navigation">
-          <a href="#demo">Playground</a>
+          <a href="./test.html">Live test</a>
           <a href="#watch">Walkthroughs</a>
           <a href="#install">Install</a>
           <a href="#faq">FAQ</a>
@@ -48,7 +48,7 @@
               <a href="./EventGuard-v1.0.1.zip" download class="button red"
                 ><span aria-hidden="true">↓</span> Download ZIP</a
               >
-              <a href="#demo" class="button play"><span aria-hidden="true">▶</span> Try a rule</a>
+              <a href="./test.html" class="button play">Live test ↗</a>
             </div>
           </div>
           <button class="art" type="button" aria-label="Show the next blocked event">
@@ -71,12 +71,12 @@
       </div>
 
       <section class="wrap" id="demo">
-        <div class="tag">01 &nbsp; / &nbsp; PLAYGROUND</div>
+        <div class="tag">01 &nbsp; / &nbsp; RULES</div>
         <div class="section-head">
-          <h2>Test a listener<span>.</span></h2>
-          <p>Pick an event to see the default rule.<br />This simulation never reads your keystrokes or clipboard.</p>
+          <h2>Explore the presets<span>.</span></h2>
+          <p>These are source build defaults, not test results.<br />Install EventGuard to test tab switches, pastes and reloads.</p>
         </div>
-        <noscript>Enable JavaScript to try all 48 rules.</noscript>
+        <noscript>Enable JavaScript to browse all 48 rules.</noscript>
         <div class="lab">
           <div class="selector">
             <div id="choices" role="group" aria-label="Common events">
@@ -92,18 +92,14 @@
             </select>
           </div>
           <div class="screen">
-            <div class="screen-bar"><span aria-hidden="true">● ● ●</span> example.test / demo</div>
+            <div class="screen-bar"><span aria-hidden="true">● ● ●</span> Preset reference · 48</div>
             <div class="scenario">
               <div aria-live="polite" aria-atomic="true">
-                <div class="line"><code id="event-name">copy</code><strong id="state">Your call</strong></div>
-                <h3 id="request">A page wants to listen for copies</h3>
+                <div class="line"><code id="event-name">copy</code><strong id="state">Default: Ask</strong></div>
+                <h3 id="request">Copy text</h3>
                 <p id="explanation">A page can read the selection, stop a copy or change what goes on the clipboard.</p>
               </div>
-              <div class="decide" id="decide">
-                <button class="button red compact" value="block">Block</button>
-                <button class="button compact" value="allow">Allow</button>
-              </div>
-              <button class="reset" id="reset" hidden>↺ Try again</button>
+              <a class="button red compact" href="./test.html">Open live test →</a>
             </div>
           </div>
         </div>
@@ -180,7 +176,7 @@
           <li>
             <h3>Load the folder and switch it on</h3>
             <p>
-              Click Load unpacked and select that folder. Open the black cat in the Extensions menu, turn on the master switch, then visit a test page.
+              Click Load unpacked and select that folder. Open the black cat in the Extensions menu, turn on the master switch, then <a class="language-link" href="./test.html">open the live test</a>.
             </p>
           </li>
         </ol>

@@ -6,7 +6,7 @@
     <title>EventGuard · 网页能监听什么，由你决定</title>
     <meta
       name="description"
-      content="一款管理网页事件监听的 Chrome 扩展。按网址启用拦截，按事件决定放行、询问或拦截。在线试用 48 条预设规则。"
+      content="一款管理网页事件监听的 Chrome 扩展。按网址启用拦截，按事件决定放行、询问或拦截。查看 48 条预设规则，实测扩展拦截效果。"
     />
     <meta name="theme-color" content="#faf9f4" />
     <link rel="alternate" hreflang="en" href="./index.html" />
@@ -24,7 +24,7 @@
           ><img src="./assets/cat.png" alt="" width="48" height="48" />EventGuard</a
         >
         <nav id="nav" aria-label="主要导航">
-          <a href="#demo">交互演示</a>
+          <a href="./test-zh.html">拦截实测</a>
           <a href="#watch">动图指南</a>
           <a href="#install">安装指南</a>
           <a href="#faq">常见问题</a>
@@ -48,7 +48,7 @@
               <a href="./EventGuard-v1.0.1.zip" download class="button red"
                 ><span aria-hidden="true">↓</span> 下载扩展</a
               >
-              <a href="#demo" class="button play"><span aria-hidden="true">▶</span> 体验拦截</a>
+              <a href="./test-zh.html" class="button play">拦截实测 ↗</a>
             </div>
           </div>
           <button class="art" type="button" aria-label="让黑猫演示下一条拦截提示">
@@ -71,12 +71,12 @@
       </div>
 
       <section class="wrap" id="demo">
-        <div class="tag">01 &nbsp; / &nbsp; 交互演示</div>
+        <div class="tag">01 &nbsp; / &nbsp; 规则速查</div>
         <div class="section-head">
-          <h2>拦截实验室<span>.</span></h2>
-          <p>选一个事件，看看默认规则如何处理。<br />演示不会读取你的按键或剪贴板。</p>
+          <h2>查看默认规则<span>.</span></h2>
+          <p>这里展示源码版的默认规则，不代表实际拦截结果。<br />装好插件后，进入实测页切换标签、粘贴或刷新。</p>
         </div>
-        <noscript>启用 JavaScript 即可体验 48 条预设规则。</noscript>
+        <noscript>启用 JavaScript 即可查看 48 条预设规则。</noscript>
         <div class="lab">
           <div class="selector">
             <div id="choices" role="group" aria-label="常用事件">
@@ -92,18 +92,14 @@
             </select>
           </div>
           <div class="screen">
-            <div class="screen-bar"><span aria-hidden="true">● ● ●</span> example.test / demo</div>
+            <div class="screen-bar"><span aria-hidden="true">● ● ●</span> 规则参考 · 48</div>
             <div class="scenario">
               <div aria-live="polite" aria-atomic="true">
-                <div class="line"><code id="event-name">copy</code><strong id="state">等待确认</strong></div>
-                <h3 id="request">网页想监听你的复制操作</h3>
+                <div class="line"><code id="event-name">copy</code><strong id="state">默认询问</strong></div>
+                <h3 id="request">复制文字</h3>
                 <p id="explanation">页面可能读取你复制的文字，也可能改写剪贴板内容。</p>
               </div>
-              <div class="decide" id="decide">
-                <button class="button red compact" value="block">拦截监听</button>
-                <button class="button compact" value="allow">放行监听</button>
-              </div>
-              <button class="reset" id="reset" hidden>↺ 再试一次</button>
+              <a class="button red compact" href="./test-zh.html">进入拦截实测页 →</a>
             </div>
           </div>
         </div>
@@ -180,7 +176,7 @@
           <li>
             <h3>加载扩展并开启防护</h3>
             <p>
-              点击「加载已解压的扩展程序」，选择刚才的文件夹。点击工具栏里的黑猫，打开总开关，再访问要测试的网页。
+              点击「加载已解压的扩展程序」，选择刚才的文件夹。点击工具栏里的黑猫，打开总开关，再<a class="language-link" href="./test-zh.html">进入拦截实测页</a>。
             </p>
           </li>
         </ol>

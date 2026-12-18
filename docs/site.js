@@ -52,52 +52,26 @@ art.onanimationend = (e) => {
 
 const picker = byId('event-picker');
 const choices = [...document.querySelectorAll('[data-event]')];
-const states = en ? { ask: 'Your call', block: 'Blocked', allow: 'Allowed' } : { ask: '等待确认', block: '已拦截', allow: '已放行' };
-const headings = en ? {
-  copy: 'A page wants to listen for copies',
-  visibilitychange: 'A page wants to detect tab switches',
-  keydown: 'A page wants to detect key presses',
-  click: 'A page wants to respond to clicks',
-} : {
-  copy: '网页想监听你的复制操作',
-  visibilitychange: '网页想知道你是否切走了标签页',
-  keydown: '网页想监听你按下的键',
-  click: '网页想响应你的点击',
-};
+const states = en
+  ? { ask: 'Default: Ask', block: 'Default: Block', allow: 'Default: Allow' }
+  : { ask: '默认询问', block: '默认拦截', allow: '默认放行' };
 for (const item of eventCatalog) {
   if (en) Object.assign(item, item.en);
   picker.add(new Option(item.label + ' · ' + item.name, item.name));
 }
-let current;
-function show(name, decision) {
-  current = eventCatalog.find((item) => item.name === name);
-  const action = decision || current.action;
-  const waiting = action === 'ask';
+function show(name) {
+  const current = eventCatalog.find((item) => item.name === name);
   choices.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.event === name)));
   picker.value = choices.some((button) => button.dataset.event === name) ? '' : name;
   byId('event-name').textContent = name;
-  byId('state').textContent = (waiting || decision ? '' : en ? 'Default: ' : '默认') + states[action];
-  byId('state').dataset.mode = action;
-  byId('request').textContent = headings[name] || (en ? 'Listener · ' : '监听请求 · ') + current.label;
-  const note = name !== 'blur' ? '' : en ? 'This example uses window blur. Field blur is allowed. ' : '这里模拟窗口失焦，输入框失焦默认放行。';
-  const result = en
-    ? action === 'block' ? 'This listener will not run.' : 'This listener can respond to future events.'
-    : action === 'block' ? '这条监听的回调不会执行。' : '网页可以响应这个事件。';
-  byId('explanation').textContent = decision ? result : note + current.risk;
-  byId('decide').hidden = !waiting;
-  byId('reset').hidden = !decision;
+  byId('state').textContent = states[current.action];
+  byId('state').dataset.mode = current.action;
+  byId('request').textContent = current.label;
+  const scope = name !== 'blur' ? '' : en ? 'Field blur is allowed. ' : '默认只拦截窗口和文档失焦，输入框失焦放行。';
+  byId('explanation').textContent = scope + current.risk;
 }
 choices.forEach((button) => (button.onclick = () => show(button.dataset.event)));
 picker.onchange = () => show(picker.value || 'copy');
-byId('decide').onclick = (e) => {
-  if (!e.target.value) return;
-  show(current.name, e.target.value);
-  byId('reset').focus({ preventScroll: true });
-};
-byId('reset').onclick = () => {
-  show(current.name);
-  byId('decide').querySelector('button').focus({ preventScroll: true });
-};
 show('copy');
 
 const copyButton = byId('copy-address');

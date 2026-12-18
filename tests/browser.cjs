@@ -10,6 +10,11 @@ const { chromium } = require('playwright-core');
 const app = resolve(process.env.EG_EXTENSION_PATH || resolve(__dirname, '../extension'));
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
+  if (['/test.html', '/test.js', '/style.css', '/test.css', '/assets/cat.png', '/assets/favicon.png'].includes(path)) {
+    const types = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', png: 'image/png' };
+    res.writeHead(200, { 'Content-Type': types[path.split('.').pop()] });
+    return res.end(readFileSync(join(__dirname, '../docs', path)));
+  }
   if (!['/', '/frame.html'].includes(path)) return res.writeHead(404).end();
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(readFileSync(join(__dirname, 'lab', path === '/' ? 'index.html' : 'frame.html')));
@@ -30,6 +35,44 @@ async function gate(page, url, mode) {
   await page.goto(url);
   await page.locator('#btn-' + mode).click();
   await page.waitForURL(url);
+}
+
+async function checkLiveTest(context, url) {
+  const a = await context.newPage();
+  await gate(a, url, 'intercept');
+  const [b] = await Promise.all([context.waitForEvent('page'), a.click('#compare')]);
+  await b.click('#btn-bypass');
+  await b.waitForURL(url + '?compare');
+  assert.equal(await b.textContent('#variant'), 'Page B');
+  for (const page of [a, b]) {
+    await page.bringToFront();
+    await page.click('#sample');
+    await page.click('h1');
+    assert.equal(await page.textContent('#field-blur'), '1');
+    // Playwright normally keeps every tab focused, including background tabs.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    await (page === a ? b : a).bringToFront();
+    const expected = page === a ? '0' : '1';
+    assert.equal(await page.textContent('#blur'), expected);
+    await page.bringToFront();
+    // Headless tabs can stay visible in the background. Chrome does hide the
+    // document on reload, after the page has frozen its tab-switch counters.
+    await page.evaluate(() => {
+      for (const id of ['visibilitychange', 'webkitvisibilitychange']) {
+        const output = document.getElementById(id);
+        new MutationObserver(() => sessionStorage.setItem(id, output.value)).observe(output, { childList: true });
+      }
+    });
+    await Promise.all([page.waitForEvent('load'), page.click('#reload')]);
+    const visibility = await page.evaluate(() => sessionStorage.getItem('visibilitychange'));
+    assert.equal(visibility, page === a ? null : '1');
+    if (page === a) assert.equal(await page.evaluate(() => sessionStorage.getItem('webkitvisibilitychange')), null);
+    assert.equal(await page.textContent('#beforeunload'), expected);
+    assert.equal(await page.textContent('#pagehide'), expected);
+    if (page === a) assert.equal(await page.textContent('#unload'), '0');
+  }
+  console.log('PASS Pages live test: intercept vs bypass, window and field blur, visibility, real reload');
 }
 
 async function checkCancel(page) {
@@ -335,6 +378,7 @@ async function main() {
     assert.equal(await b2.locator('#copied').textContent(), '1');
     assert.equal(await b2.locator('#eg-allow').count(), 0);
     console.log('PASS full Chrome for Testing process restart, persisted A/B policies');
+    await checkLiveTest(context, new URL('/test.html', address).href);
   } finally {
     await context?.close();
     server.close();

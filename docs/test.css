@@ -1,0 +1,136 @@
+.bar {
+  height: 68px;
+}
+.bar .language {
+  margin-left: auto;
+  margin-right: 24px;
+}
+.grid-paper .wrap {
+  padding-block: 24px 30px;
+}
+h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  white-space: normal;
+  margin-block: 10px;
+}
+h1 span {
+  color: #ff5349;
+}
+.grid-paper p {
+  max-width: 80ch;
+  color: #e4e4eb;
+}
+.actions {
+  justify-content: flex-start;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+@media (min-width: 960px) {
+  .grid-paper .wrap {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 40px;
+  }
+  .actions {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    margin: 0;
+  }
+}
+.actions .button {
+  box-shadow: 3px 3px #ffdb94;
+}
+#clear {
+  color: var(--ink);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.guide {
+  margin-top: 20px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 24px;
+  margin-block: 18px 24px;
+}
+.cards section {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 2px solid;
+  border-radius: 10px;
+  box-shadow: 5px 5px;
+  padding: clamp(16px, 1.7vw, 22px);
+}
+.tag {
+  margin-bottom: 10px;
+}
+h2 {
+  font-size: 26px;
+}
+.cards p {
+  font-size: 15px;
+  margin: 8px 0 12px;
+  line-height: 1.55;
+}
+#sample {
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  font: inherit;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+#reload {
+  align-self: start;
+}
+#status, .note {
+  color: var(--muted);
+  font-size: 14px;
+}
+dl {
+  margin: auto 0 0;
+}
+dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+}
+dt {
+  overflow-wrap: anywhere;
+}
+dt code {
+  font-weight: 700;
+}
+dt small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.3;
+}
+dd {
+  margin: 0;
+}
+output {
+  display: block;
+  font: 700 18px/36px var(--mono);
+  min-width: 42px;
+  padding-inline: 6px;
+  text-align: center;
+  border-radius: 5px;
+  background: #efeee9;
+}
+.received {
+  background: #ffe590;
+}
+footer.wrap {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}

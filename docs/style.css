@@ -74,7 +74,6 @@ nav,
 .actions,
 .section-head,
 .screen-bar,
-.decide,
 .line,
 .address {
   display: flex;
@@ -170,9 +169,7 @@ summary:hover {
 .dark span {
   font-size: 18px;
 }
-.play span {
-  font-size: 16px;
-}
+.language-link,
 .language {
   font-weight: 700;
   text-decoration: underline;
@@ -291,8 +288,7 @@ h2 span {
   max-width: 52ch;
   font-weight: 450;
 }
-.actions,
-.decide {
+.actions {
   gap: 18px;
 }
 .art {
@@ -552,15 +548,8 @@ h3 {
   min-height: 56px;
   padding-top: 7px;
 }
-.decide,
-.reset {
+.scenario .button {
   margin-top: 22px;
-  min-height: 43px;
-}
-.reset {
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .band {
   background: #f1f0e9;
@@ -873,13 +862,6 @@ footer {
     padding: 5px 8px;
     font-size: 12px;
   }
-  .decide {
-    gap: 10px;
-  }
-  .decide button {
-    padding: 0 13px;
-    font-size: 14px;
-  }
   .scenario {
     padding: 20px 16px;
   }
@@ -932,9 +914,6 @@ footer {
   }
   .lede {
     font-size: 14px;
-  }
-  .decide button {
-    padding-inline: 9px;
   }
   .lab {
     padding: 10px;

@@ -1,4 +1,4 @@
-[English](README.md) · **简体中文**　|　**[项目主页 ↗](https://bassshang.github.io/EventGuard/zh.html)** · [交互演示](https://bassshang.github.io/EventGuard/zh.html#demo) · [动图指南](https://bassshang.github.io/EventGuard/zh.html#watch)
+[English](README.md) · **简体中文**　|　**[项目主页 ↗](https://bassshang.github.io/EventGuard/zh.html)** · [拦截实测](https://bassshang.github.io/EventGuard/test-zh.html) · [动图指南](https://bassshang.github.io/EventGuard/zh.html#watch)
 
 <p align="center">
   <a href="#install"><img src=".github/badges/beta.svg" alt="测试版 v1.0.1" /></a>
@@ -50,6 +50,8 @@
 3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。安装后保留该目录。
 4. 点击工具栏里的黑猫图标，打开总开关，再访问要测试的页面。若影响网页功能，切换为放行并刷新。
 
+**验证拦截**：进入[拦截实测页](https://bassshang.github.io/EventGuard/test-zh.html)时选择「开启拦截并进入」，再打开对照标签页，选择「直接放行进入」。在两页分别切换标签、粘贴非敏感文字、点击「刷新并检测」，对比回调次数。部分事件即使放行也可能不触发。v1.0.1 下载版默认询问是否允许监听粘贴，在拦截页请选择「拦截监听」。
+
 **界面语言**：首次跟随 Chrome 界面语言（中文环境用中文，其他环境用英文）。在工具栏弹窗、门禁页或设置页点击 **中文 / English** 即可切换。选择保存在本地，已打开的审批浮窗和日志同步更新。Chrome 自己管理的扩展列表说明跟随浏览器语言。
 
 ## 权限与数据
@@ -62,7 +64,7 @@
 
 ## 本地使用与开发
 
-[在线体验 48 条预设规则](https://bassshang.github.io/EventGuard/zh.html#demo)，无需安装扩展。也可以下载仓库，用浏览器直接打开 `docs/zh.html`。
+[在线查看 48 条预设规则](https://bassshang.github.io/EventGuard/zh.html#demo)，无需安装扩展。也可以下载仓库，用浏览器直接打开 `docs/zh.html`。
 
 基础测试与打包使用 Node.js 22.12+ 和 `zip`，无需安装 npm 依赖。
 
@@ -74,13 +76,13 @@ npm run build
 
 - `npm test` 运行完整的 Node 测试集。`npm run test:known` 单独运行[六项回归测试](CHECKS.zh-CN.md#known)。
 - `npm run build` 从源码更新 `docs/catalog.js` 和主页下载包。包内只有扩展清单、图标和源码。
-- `docs/` 可作为静态网站根目录，使用相对路径。网站演示与[真实扩展的本地测试页](tests/lab/index.html)相互独立。
+- `docs/` 可作为静态网站根目录，使用相对路径。公开实测页与[真实扩展的本地测试页](tests/lab/index.html)相互独立。
 
 ### 可选的浏览器回归测试
 
 运行 `npm ci` 安装测试依赖，将 `CHROME_PATH` 设为 Chrome for Testing 的可执行文件路径，再运行 `npm run test:browser`。也可以用 `npx playwright-core install chromium` 安装测试浏览器并省略 `CHROME_PATH`。
 
-用同一套浏览器环境运行 `npm run test:site` 可验证双语主页。扩展测试只在本机临时端口提供示例页，使用单独的临时配置两次启动浏览器，验证进程重启后的策略恢复。默认等待扩展设置加载。使用 `EG_COLD_START=1 npm run test:browser` 可在重启后立即访问首个页面，输出是否需要手动刷新。测试会在出现「待刷新」时点击刷新按钮并重新验证。
+用同一套浏览器环境运行 `npm run test:site` 可验证双语主页和拦截实测页。扩展测试只在本机临时端口提供示例页，使用单独的临时配置两次启动浏览器，验证进程重启后的策略恢复。默认等待扩展设置加载。使用 `EG_COLD_START=1 npm run test:browser` 可在重启后立即访问首个页面，输出是否需要手动刷新。测试会在出现「待刷新」时点击刷新按钮并重新验证。
 
 ## 目录
 
@@ -89,5 +91,5 @@ npm run build
 | [extension/src/background](extension/src/background/) | 扩展后台、导航规则和标签页策略 |
 | [extension/src/content](extension/src/content/) | 事件监听处理、跨框架消息、浮窗与审批队列 |
 | [extension/src/shared](extension/src/shared/) | 事件目录、网址规范化、设置与存储 |
-| [docs](docs/) | 静态主页、交互演示与测试版下载 |
+| [docs](docs/) | 静态主页、拦截实测与测试版下载 |
 | [tests](tests/) | 回归测试与 Chrome 实测页 |

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>拦截实测 · EventGuard</title>
+    <link rel="alternate" hreflang="en" href="./test.html" />
+    <link rel="alternate" hreflang="zh-CN" href="./test-zh.html" />
+    <link rel="icon" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./test.css" />
+    <script defer src="./test.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./zh.html"><img src="./assets/cat.png" width="48" height="48" alt="" />EventGuard</a>
+        <a class="language" lang="en" href="./test.html">English</a>
+        <a class="button compact dark" href="./zh.html#install">安装指南</a>
+      </div>
+    </header>
+    <main>
+      <div class="grid-paper">
+        <div class="wrap">
+          <div class="eyebrow"><b id="variant">页面 A</b> 7 类事件监听</div>
+          <h1>拦截实测<span>.</span></h1>
+          <p>打开插件总开关，在本页选择「开启拦截并进入」。点击「打开对照标签页」，选择「直接放行进入」，在两页重复相同操作。</p>
+          <div class="actions">
+            <a class="button red compact" id="compare" href="?compare" target="_blank" rel="noopener">打开对照标签页 ↗</a>
+            <button class="button compact" id="clear" disabled>清零重测</button>
+          </div>
+        </div>
+      </div>
+      <div class="wrap tests">
+        <p class="guide"><strong>数字是本页实际收到的回调次数。</strong> 只有放行页计数增加、拦截页保持 0，才有对照意义。再打开插件日志核实，不能只看 0。</p>
+        <noscript>请开启 JavaScript 后再实测。</noscript>
+        <div class="cards">
+          <section>
+            <div class="tag">01 / 可见性与焦点</div>
+            <h2>切换标签页</h2>
+            <p>切到另一个标签页再回来。切换应用也能触发窗口失焦。部分浏览器不触发 WebKit 事件。</p>
+            <dl>
+              <div><dt><code>visibilitychange</code><small>document</small></dt><dd><output id="visibilitychange">—</output></dd></div>
+              <div><dt><code>webkitvisibilitychange</code><small>document</small></dt><dd><output id="webkitvisibilitychange">—</output></dd></div>
+              <div><dt><code>blur</code><small>window</small></dt><dd><output id="blur">—</output></dd></div>
+            </dl>
+          </section>
+          <section>
+            <div class="tag">02 / 剪贴板</div>
+            <h2>粘贴文字</h2>
+            <p>粘贴非敏感文字，再点击框外。文字应正常出现，输入框失焦计数应增加。下载版 v1.0.1 会询问是否拦截 paste。</p>
+            <input id="sample" aria-label="粘贴测试框" autocomplete="off" spellcheck="false" placeholder="在这里粘贴 · Ctrl / ⌘ + V" />
+            <dl>
+              <div><dt><code>paste</code><small>input</small></dt><dd><output id="paste">—</output></dd></div>
+              <div><dt><code>blur</code><small>input · 放行对照</small></dt><dd><output id="field-blur">—</output></dd></div>
+            </dl>
+          </section>
+          <section>
+            <div class="tag">03 / 页面离开</div>
+            <h2>刷新页面</h2>
+            <p>点击下方按钮真正刷新本页。下方只显示这次刷新时的回调次数。即使放行，Chrome 也可能不触发 unload。</p>
+            <button class="button compact" id="reload" disabled>刷新并检测 ↻</button>
+            <p role="status" id="status">— 尚未检测</p>
+            <dl>
+              <div><dt><code>beforeunload</code><small>window</small></dt><dd><output id="beforeunload">—</output></dd></div>
+              <div><dt><code>pagehide</code><small>window</small></dt><dd><output id="pagehide">—</output></dd></div>
+              <div><dt><code>unload</code><small>window</small></dt><dd><output id="unload">—</output></dd></div>
+            </dl>
+          </section>
+        </div>
+        <p class="note">v1.0.1 下载版默认拦截 6 类监听，页面 A 询问粘贴权限时请选择「拦截监听」。输入框失焦是额外的放行对照。更改网址策略后请先刷新。</p>
+        <p class="note">测试脚本不读取或上传粘贴的文字。刷新检测仅通过本标签页的会话存储传递计数。</p>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a href="./zh.html">← 返回首页</a>
+      <a href="./zh.html#demo">查看默认规则 →</a>
+    </footer>
+  </body>
+</html>

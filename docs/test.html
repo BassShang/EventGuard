@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Live interception test · EventGuard</title>
+    <link rel="alternate" hreflang="en" href="./test.html" />
+    <link rel="alternate" hreflang="zh-CN" href="./test-zh.html" />
+    <link rel="icon" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./test.css" />
+    <script defer src="./test.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./index.html"><img src="./assets/cat.png" width="48" height="48" alt="" />EventGuard</a>
+        <a class="language" lang="zh-CN" href="./test-zh.html">中文</a>
+        <a class="button compact dark" href="./index.html#install">Install</a>
+      </div>
+    </header>
+    <main>
+      <div class="grid-paper">
+        <div class="wrap">
+          <div class="eyebrow"><b id="variant">Page A</b> 7 event types</div>
+          <h1>Live interception test<span>.</span></h1>
+          <p>Turn on EventGuard and choose “Intercept and enter” here. Click “Open comparison tab” and choose “Bypass and enter”. Repeat the same actions on both pages.</p>
+          <div class="actions">
+            <a class="button red compact" id="compare" href="?compare" target="_blank" rel="noopener">Open comparison tab ↗</a>
+            <button class="button compact" id="clear" disabled>Reset counts</button>
+          </div>
+        </div>
+      </div>
+      <div class="wrap tests">
+        <p class="guide"><strong>Counts show callbacks this page received.</strong> A zero alone does not prove blocking. Look for a count that increases on bypass but stays at zero on intercept. Check the extension log to confirm.</p>
+        <noscript>Enable JavaScript to run these tests.</noscript>
+        <div class="cards">
+          <section>
+            <div class="tag">01 / VISIBILITY</div>
+            <h2>Switch tabs</h2>
+            <p>Switch to another tab and back. Switching apps can also trigger window blur. Some browsers skip the WebKit event.</p>
+            <dl>
+              <div><dt><code>visibilitychange</code><small>document</small></dt><dd><output id="visibilitychange">—</output></dd></div>
+              <div><dt><code>webkitvisibilitychange</code><small>document</small></dt><dd><output id="webkitvisibilitychange">—</output></dd></div>
+              <div><dt><code>blur</code><small>window</small></dt><dd><output id="blur">—</output></dd></div>
+            </dl>
+          </section>
+          <section>
+            <div class="tag">02 / CLIPBOARD</div>
+            <h2>Paste text</h2>
+            <p>Paste harmless text, then click outside. Text should appear and field blur should count. The v1.0.1 ZIP asks whether to block paste.</p>
+            <input id="sample" aria-label="Paste test field" autocomplete="off" spellcheck="false" placeholder="Paste here · Ctrl / ⌘ + V" />
+            <dl>
+              <div><dt><code>paste</code><small>input</small></dt><dd><output id="paste">—</output></dd></div>
+              <div><dt><code>blur</code><small>input · control</small></dt><dd><output id="field-blur">—</output></dd></div>
+            </dl>
+          </section>
+          <section>
+            <div class="tag">03 / LIFECYCLE</div>
+            <h2>Reload this page</h2>
+            <p>Use this button for a real reload. Counts below are for that reload only. Chrome may skip unload even on bypass.</p>
+            <button class="button compact" id="reload" disabled>Reload and measure ↻</button>
+            <p role="status" id="status">— Not tested yet</p>
+            <dl>
+              <div><dt><code>beforeunload</code><small>window</small></dt><dd><output id="beforeunload">—</output></dd></div>
+              <div><dt><code>pagehide</code><small>window</small></dt><dd><output id="pagehide">—</output></dd></div>
+              <div><dt><code>unload</code><small>window</small></dt><dd><output id="unload">—</output></dd></div>
+            </dl>
+          </section>
+        </div>
+        <p class="note">The v1.0.1 ZIP blocks six types by default. Choose Block listener for paste on page A. Field blur is an extra control. If you change a URL policy, reload before testing.</p>
+        <p class="note">The test does not read or send pasted text. Only counters are passed through this tab’s session storage during the reload test.</p>
+      </div>
+    </main>
+    <footer class="wrap">
+      <a href="./index.html">← Home</a>
+      <a href="./index.html#demo">Browse default rules →</a>
+    </footer>
+  </body>
+</html>
